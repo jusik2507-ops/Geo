@@ -1,0 +1,2405 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Geo-Duell</title>
+<style>
+:root{
+  --bg:#f5f6f8; --card:#fff; --ink:#15171c; --muted:#6b7280; --line:#e3e6eb;
+  --p1:#2563eb; --p1s:#dbe6fd; --p2:#e8590c; --p2s:#fde3d3;
+  --ok:#16a34a; --oks:#dcfce7; --bad:#dc2626; --bads:#fee2e2;
+  --sea:#e8eef5; --land:#d5dae1; --land2:#c3c9d2; --border:#ffffff; --ctx:#e3e6ea;
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#111317; --card:#1b1e24; --ink:#eceef2; --muted:#9aa1ad; --line:#2c3038;
+    --p1:#5b8cff; --p1s:#1e2b4d; --p2:#ff8a4c; --p2s:#4a2817;
+    --ok:#34c76b; --oks:#16331f; --bad:#ff5c5c; --bads:#401a1a;
+    --sea:#151a21; --land:#323843; --land2:#3d4451; --border:#1b1e24; --ctx:#262a32; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit}
+input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;width:100%}
+input:focus,select:focus{outline:2px solid var(--p1);outline-offset:-1px}
+.wrap{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:30px;margin:12px 0 2px;letter-spacing:-.02em}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:22px 0 8px;font-weight:600}
+.muted{color:var(--muted)} .small{font-size:13px}
+.btn{display:block;width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:13px 16px;font-weight:600;cursor:pointer;text-align:center}
+.btn:active{transform:scale(.985)}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+.row{display:flex;gap:8px;align-items:stretch} .row>*{flex:1} .row>.btn{flex:0 0 auto;width:auto}
+.stack>*+*{margin-top:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.sep{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;margin:22px 0}
+.sep:before,.sep:after{content:"";flex:1;height:1px;background:var(--line)}
+.code-in{text-transform:uppercase;letter-spacing:.3em;text-align:center;font-weight:700}
+.list{display:flex;flex-direction:column;gap:8px}
+.open-game{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.open-game .btn{width:auto;padding:9px 14px}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--line);font-size:12px;font-weight:600}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.link{background:none;border:0;color:var(--muted);padding:6px 0;cursor:pointer}
+.bigcode{font-size:34px;font-weight:800;letter-spacing:.25em;text-align:center;margin:4px 0}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center}
+.vs .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vs .p1{color:var(--p1)} .vs .p2{color:var(--p2)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.dot.p1{background:var(--p1)} .dot.p2{background:var(--p2)}
+.modes{display:grid;grid-template-columns:1fr;gap:8px}
+.mode{display:flex;gap:12px;align-items:flex-start;text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:11px 12px;cursor:pointer}
+.mode .ic{font-size:24px;line-height:1.1}
+.mode b{display:block} .mode span{font-size:13px;color:var(--muted)}
+.mode.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset}
+.mode:disabled{opacity:.45;cursor:default}
+.seg{display:flex;background:var(--line);border-radius:11px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;padding:9px 6px;border-radius:9px;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.seg button:disabled{cursor:default}
+.note{font-size:13px;color:var(--muted);margin-top:8px}
+.warn{background:var(--bads);color:var(--bad);border-radius:10px;padding:10px 12px;font-size:14px}
+/* ---- game ---- */
+.game{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:760px;margin:0 auto}
+.hud{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:10px 12px 6px}
+.pl{min-width:0}
+.pl .n{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .s{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.pl.p1 .n{color:var(--p1)} .pl.p2{text-align:right} .pl.p2 .n{color:var(--p2)}
+.hp{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:4px}
+.hp i{display:block;height:100%;transition:width .8s}
+.p1 .hp i{background:var(--p1)} .p2 .hp i{background:var(--p2);margin-left:auto}
+.mid{text-align:center;font-size:12px;color:var(--muted);line-height:1.3}
+.mid b{display:block;font-size:14px;color:var(--ink)}
+.timer{height:4px;background:var(--line);margin:0 12px;border-radius:3px;overflow:hidden}
+.timer i{display:block;height:100%;width:100%;background:var(--ink)}
+.prompt{padding:10px 14px 8px;text-align:center}
+.prompt .q{font-size:22px;font-weight:800;line-height:1.2;letter-spacing:-.01em}
+.prompt .sub{font-size:14px;color:var(--muted);margin-top:2px}
+.body{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+.mapbox{flex:1;min-height:0;position:relative;margin:0 10px;border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);background:var(--sea)}
+.foot{padding:10px 12px 14px}
+.status{font-size:13px;color:var(--muted);text-align:center;min-height:18px;margin-bottom:8px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px}
+.opts.one{grid-template-columns:1fr}
+.opt{position:relative;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:14px 10px;font-weight:650;cursor:pointer;min-height:56px;line-height:1.2}
+.opt:disabled{cursor:default}
+.opt.picked{border-color:var(--ink)}
+.opt.right{background:var(--oks);border-color:var(--ok);color:var(--ink)}
+.opt.wrong{background:var(--bads);border-color:var(--bad)}
+.opt .tags{position:absolute;top:-8px;right:6px;display:flex;gap:4px}
+.tag{font-size:11px;font-weight:700;color:#fff;border-radius:99px;padding:1px 7px}
+.tag.p1{background:var(--p1)} .tag.p2{background:var(--p2)}
+.big{font-size:84px;line-height:1;text-align:center;margin:6px 0 2px}
+.plate{display:inline-block;font:800 40px/1 "DIN Alternate","Arial Narrow",system-ui;letter-spacing:.06em;color:#111;background:#fff;border:3px solid #111;border-radius:8px;padding:8px 18px 8px 44px;position:relative;margin:10px 0}
+.plate:before{content:"D";position:absolute;left:0;top:0;bottom:0;width:30px;background:#1f4fbf;color:#fff;font-size:15px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;border-radius:4px 0 0 4px}
+.outline{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 12px}
+.outline svg{width:100%;height:100%;max-height:46vh}
+.outline path{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linejoin:round}
+.outline path.fill{fill:var(--land2);transition:fill-opacity 1.2s;fill-opacity:1}
+.live{text-align:center;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;margin-bottom:8px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none;min-height:36px}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:5px 10px;font-size:13px;cursor:pointer;white-space:nowrap}
+.res{display:grid;gap:6px;padding:8px 12px 0}
+.res .r{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:11px;padding:9px 12px;font-size:14px}
+.res .r b{font-variant-numeric:tabular-nums}
+.res .r.p1{border-left:4px solid var(--p1)} .res .r.p2{border-left:4px solid var(--p2)}
+.pts.plus{color:var(--ok)} .pts.minus{color:var(--bad)}
+.headline{font-size:20px;font-weight:800;text-align:center}
+.emotes{display:flex;justify-content:center;gap:6px;margin-top:10px}
+.emotes button{border:1px solid var(--line);background:var(--card);border-radius:99px;width:42px;height:36px;font-size:18px;cursor:pointer}
+.floaty{position:fixed;font-size:46px;pointer-events:none;animation:floatup 1.8s ease-out forwards;z-index:50}
+@keyframes floatup{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1;transform:translateY(-20px) scale(1.1)}100%{transform:translateY(-200px) scale(1);opacity:0}}
+.banner{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:99px;font-size:14px;z-index:40;max-width:92vw;text-align:center}
+.toggle{display:flex;gap:6px;justify-content:center;padding:8px 12px 0}
+.toggle button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:5px 12px;font-size:13px;font-weight:600;cursor:pointer}
+.toggle button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.over{text-align:center}
+.trophy{font-size:72px;margin-top:20px}
+.final{display:flex;justify-content:center;gap:28px;margin:16px 0 8px}
+.final div{font-size:14px} .final b{display:block;font-size:34px}
+.final .p1 b{color:var(--p1)} .final .p2 b{color:var(--p2)}
+.center{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:8px;padding:20px;text-align:center}
+.spinner{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* ---- map ---- */
+svg.map{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+.map .sea{fill:var(--sea)} .map .sphere{fill:var(--sea)}
+.map path.c,.map path.st{fill:var(--land);stroke:var(--border);stroke-width:.7;vector-effect:non-scaling-stroke}
+.map path.c.ctx{fill:var(--ctx)}
+.map path.hide{display:none}
+.map path.st{fill:var(--land2)}
+.map.sel path.c.can,.map.sel path.st.can{cursor:pointer}
+.map path.start{fill:var(--ok)} .map path.goal{fill:var(--bad)}
+.map path.picked{fill:var(--ink);fill-opacity:.55}
+.map path.hl{fill:#f5b301}
+.map path.best{fill:var(--ok);fill-opacity:.55}
+.map path.p1sel{fill:var(--p1);fill-opacity:.65} .map path.p2sel{fill:var(--p2);fill-opacity:.65}
+.map .ln{fill:none;stroke-width:2;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
+.map .ln.p1{stroke:var(--p1)} .map .ln.p2{stroke:var(--p2)}
+.map .mk circle{stroke:#fff;stroke-width:2}
+.map .mk.p1 circle{fill:var(--p1)} .map .mk.p2 circle{fill:var(--p2)}
+.map .mk.me circle{fill:var(--ink)}
+.map .mk.tgt circle.o{fill:#f5b301} .map .mk.tgt circle.i{fill:#fff;stroke:none}
+.map .ring{fill:none;stroke:#f5b301;stroke-width:3;vector-effect:non-scaling-stroke}
+.map text{font-size:12px;font-weight:700;paint-order:stroke;stroke:var(--card);stroke-width:3px;fill:var(--ink)}
+.zoomhint{position:absolute;right:8px;bottom:8px;font-size:11px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:2px 8px;color:var(--muted);pointer-events:none}
+.tgls{display:grid;gap:8px}
+.tgl{display:flex;align-items:center;gap:12px;text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;cursor:pointer}
+.tgl .ic{font-size:22px}
+.tgl span:nth-child(2){flex:1;min-width:0}
+.tgl b{display:block} .tgl small{display:block;color:var(--muted);font-size:13px}
+.tgl i{font-style:normal;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--line);color:var(--muted)}
+.tgl.on{border-color:var(--ink)} .tgl.on i{background:var(--ink);color:var(--bg)}
+.tgl:disabled{cursor:default}
+:root{--fogc:#c9ced6;--via:#7c3aed}
+@media (prefers-color-scheme: dark){:root{--fogc:#2b3039;--via:#a78bfa}}
+.map path.via{fill:var(--via)}
+.map path.blocked{fill:var(--bad);fill-opacity:.35;stroke:var(--bad);stroke-width:1.5}
+.map path.c.fog,.map path.st.fog{fill:var(--fogc);stroke:var(--fogc);stroke-width:1.2}
+/* ---- neue Modi ---- */
+.photo{position:relative;height:30vh;min-height:150px;margin:0 10px 8px;border-radius:var(--radius);overflow:hidden;background:var(--line);flex:0 0 auto}
+.photo.small{height:22vh;min-height:110px}
+.photo.loading:after{content:"Foto wird geladen …";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px}
+.photo img{width:100%;height:100%;object-fit:cover;display:block;transition:filter 1s,transform 1s}
+.photo[data-st="0"] img{filter:blur(14px);transform:scale(1.7)}
+.photo[data-st="1"] img{filter:blur(5px);transform:scale(1.3)}
+.photo[data-st="2"] img{filter:none;transform:none}
+.clues{padding:0 12px 8px;display:grid;gap:5px;flex:0 0 auto}
+.clue{display:flex;gap:8px;align-items:flex-start;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 10px;animation:pop .4s}
+.clue b{flex:0 0 20px;height:20px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:12px;display:flex;align-items:center;justify-content:center}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+.sub a{color:var(--p1)}
+:root{--h0:#d7301f;--h1:#fc8d59;--h2:#fdcc8a;--h3:#9ecae1;--h4:#3182bd}
+.map path.h0{fill:var(--h0)} .map path.h1{fill:var(--h1)} .map path.h2{fill:var(--h2)} .map path.h3{fill:var(--h3)} .map path.h4{fill:var(--h4)}
+.map path.found{fill:var(--ok)}
+.chip.h0{background:var(--h0);color:#fff;border-color:transparent} .chip.h1{background:var(--h1);color:#111;border-color:transparent}
+.chip.h2{background:var(--h2);color:#111;border-color:transparent} .chip.h3{background:var(--h3);color:#111;border-color:transparent}
+.chip.h4{background:var(--h4);color:#fff;border-color:transparent} .chip.found{background:var(--ok);color:#fff;border-color:transparent}
+.est{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 18px;gap:14px}
+.estval{text-align:center;font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.est input[type=range]{width:100%;padding:0;border:0;background:none;accent-color:var(--ink);height:40px}
+.estscale{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.ebar{position:relative;height:74px;margin:0 16px;border-bottom:3px solid var(--line)}
+.emk{position:absolute;bottom:-9px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+.emk:after{content:"";width:15px;height:15px;border-radius:50%;border:2px solid #fff;margin-top:3px}
+.emk span{font-size:11px;font-weight:700;white-space:nowrap;padding:1px 6px;border-radius:99px;color:#fff}
+.emk.p1 span,.emk.p1:after{background:var(--p1)} .emk.p2 span,.emk.p2:after{background:var(--p2)}
+.emk.tgt span,.emk.tgt:after{background:#d99a00} .emk.tgt{bottom:-12px;z-index:2} .emk.tgt span{margin-bottom:22px}
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+// ===== Online-Verbindung ohne Claude: PeerJS (direkte Verbindung zwischen den Geräten) =====
+window.GEO_STANDALONE = true;
+const PEER_PREFIX = 'geoduell-v1-';
+class PeerRoom {
+  constructor() {
+    this.my = {}; this.conns = new Map(); this.remote = new Map(); this.listeners = []; this.snap = [];
+    this.peer = null; this.myId = 'local-' + Math.random().toString(36).slice(2, 8);
+    this.fire();
+  }
+  _peer(id) {
+    return new Promise((res, rej) => {
+      const p = id ? new Peer(id, { debug: 0 }) : new Peer({ debug: 0 });
+      const t = setTimeout(() => rej(Object.assign(new Error('timeout'), { type: 'timeout' })), 15000);
+      p.on('open', pid => { clearTimeout(t); res(p); });
+      p.on('error', e => { clearTimeout(t); rej(e); });
+    });
+  }
+  _wire(conn) {
+    conn.on('open', () => { this.conns.set(conn.peer, conn); this._send(conn); });
+    conn.on('data', d => {
+      if (!d || typeof d !== 'object' || d.t !== 'p' || typeof d.pres !== 'object') return;
+      this.remote.set(conn.peer, d.pres); this.fire();
+    });
+    const gone = () => { this.conns.delete(conn.peer); if (this.remote.delete(conn.peer)) this.fire(); };
+    conn.on('close', gone); conn.on('error', gone);
+  }
+  _send(conn) { try { conn.open && conn.send({ t: 'p', pres: this.my }); } catch (e) { } }
+  async host(code) {
+    this.close();
+    this.peer = await this._peer(PEER_PREFIX + code);
+    this.myId = this.peer.id;
+    this.peer.on('connection', c => this._wire(c));
+    this.peer.on('disconnected', () => { try { this.peer && !this.peer.destroyed && this.peer.reconnect(); } catch (e) { } });
+    this.fire();
+  }
+  async join(code) {
+    this.close();
+    this.peer = await this._peer(null);
+    this.myId = this.peer.id;
+    this.peer.on('disconnected', () => { try { this.peer && !this.peer.destroyed && this.peer.reconnect(); } catch (e) { } });
+    return new Promise((res, rej) => {
+      const target = PEER_PREFIX + code;
+      const c = this.peer.connect(target, { reliable: true });
+      const t = setTimeout(() => rej(new Error('notfound')), 12000);
+      this.peer.on('error', e => { if (e.type === 'peer-unavailable') { clearTimeout(t); rej(new Error('notfound')); } });
+      this._wire(c);
+      c.on('open', () => { clearTimeout(t); res(); });
+      // bei Verbindungsabbruch automatisch neu verbinden
+      c.on('close', () => { if (this.peer && !this.peer.destroyed && this.code === code) setTimeout(() => this._rejoin(code), 1500); });
+      this.code = code;
+    });
+  }
+  _rejoin(code) {
+    if (!this.peer || this.peer.destroyed || this.conns.size) return;
+    const c = this.peer.connect(PEER_PREFIX + code, { reliable: true });
+    this._wire(c);
+    c.on('close', () => { if (this.peer && !this.peer.destroyed && this.code === code) setTimeout(() => this._rejoin(code), 3000); });
+  }
+  close() {
+    this.code = null;
+    this.conns.forEach(c => { try { c.close(); } catch (e) { } });
+    this.conns.clear(); this.remote.clear();
+    if (this.peer) { try { this.peer.destroy(); } catch (e) { } }
+    this.peer = null; this.fire();
+  }
+  async presence(patch) {
+    const n = { ...this.my, ...JSON.parse(JSON.stringify(patch)) };
+    for (const k in n) if (n[k] === null) delete n[k];
+    this.my = n;
+    this.conns.forEach(c => this._send(c));
+    this.fire();
+  }
+  fire() {
+    const mk = (peer, pres, me) => ({ peer, by: null, isMe: me, sameTab: me, kind: 'viewer', guest: false, presence: pres, updatedAt: Date.now() });
+    this.snap = [mk(this.myId, this.my, true), ...[...this.remote].map(([p, v]) => mk(p, v, false))];
+    clearTimeout(this._ft);
+    this._ft = setTimeout(() => this.listeners.forEach(fn => fn({ peers: this.snap, joined: [], left: [], updated: [] })), 0);
+  }
+  onPeers(fn) { this.listeners.push(fn); this.fire(); return () => { }; }
+  onConnection(fn) { setTimeout(() => fn(true), 0); return () => { }; }
+  peers() { return this.snap; }
+  connected() { return true; }
+}
+
+</script>
+<script>
+// ===== Geo-Daten =====
+// ISO3|ISO2|Name|Hauptstadt|lat|lon|Kontinent (E,A,F,N,S,O)
+const COUNTRY_RAW = `
+ALB|AL|Albanien|Tirana|41.33|19.82|E
+AND|AD|Andorra|Andorra la Vella|42.51|1.52|E
+AUT|AT|Österreich|Wien|48.21|16.37|E
+BLR|BY|Belarus|Minsk|53.90|27.57|E
+BEL|BE|Belgien|Brüssel|50.85|4.35|E
+BIH|BA|Bosnien und Herzegowina|Sarajevo|43.86|18.41|E
+BGR|BG|Bulgarien|Sofia|42.70|23.32|E
+HRV|HR|Kroatien|Zagreb|45.81|15.98|E
+CYP|CY|Zypern|Nikosia|35.17|33.36|E
+CZE|CZ|Tschechien|Prag|50.08|14.44|E
+DNK|DK|Dänemark|Kopenhagen|55.68|12.57|E
+EST|EE|Estland|Tallinn|59.44|24.75|E
+FIN|FI|Finnland|Helsinki|60.17|24.94|E
+FRA|FR|Frankreich|Paris|48.86|2.35|E
+DEU|DE|Deutschland|Berlin|52.52|13.40|E
+GRC|GR|Griechenland|Athen|37.98|23.73|E
+HUN|HU|Ungarn|Budapest|47.50|19.04|E
+ISL|IS|Island|Reykjavík|64.15|-21.94|E
+IRL|IE|Irland|Dublin|53.35|-6.26|E
+ITA|IT|Italien|Rom|41.90|12.50|E
+LVA|LV|Lettland|Riga|56.95|24.11|E
+LIE|LI|Liechtenstein|Vaduz|47.14|9.52|E
+LTU|LT|Litauen|Vilnius|54.69|25.28|E
+LUX|LU|Luxemburg|Luxemburg|49.61|6.13|E
+MLT|MT|Malta|Valletta|35.90|14.51|E
+MDA|MD|Moldau|Chișinău|47.01|28.86|E
+MCO|MC|Monaco|Monaco|43.73|7.42|E
+MNE|ME|Montenegro|Podgorica|42.44|19.26|E
+NLD|NL|Niederlande|Amsterdam|52.37|4.90|E
+MKD|MK|Nordmazedonien|Skopje|42.00|21.43|E
+NOR|NO|Norwegen|Oslo|59.91|10.75|E
+POL|PL|Polen|Warschau|52.23|21.01|E
+PRT|PT|Portugal|Lissabon|38.72|-9.14|E
+ROU|RO|Rumänien|Bukarest|44.43|26.10|E
+RUS|RU|Russland|Moskau|55.76|37.62|E
+SMR|SM|San Marino|San Marino|43.94|12.45|E
+SRB|RS|Serbien|Belgrad|44.79|20.45|E
+SVK|SK|Slowakei|Bratislava|48.15|17.11|E
+SVN|SI|Slowenien|Ljubljana|46.06|14.51|E
+ESP|ES|Spanien|Madrid|40.42|-3.70|E
+SWE|SE|Schweden|Stockholm|59.33|18.07|E
+CHE|CH|Schweiz|Bern|46.95|7.45|E
+UKR|UA|Ukraine|Kiew|50.45|30.52|E
+GBR|GB|Vereinigtes Königreich|London|51.51|-0.13|E
+VAT|VA|Vatikanstadt|Vatikanstadt|41.90|12.45|E
+TUR|TR|Türkei|Ankara|39.93|32.86|A
+AFG|AF|Afghanistan|Kabul|34.53|69.17|A
+ARM|AM|Armenien|Jerewan|40.18|44.51|A
+AZE|AZ|Aserbaidschan|Baku|40.41|49.87|A
+BGD|BD|Bangladesch|Dhaka|23.81|90.41|A
+BTN|BT|Bhutan|Thimphu|27.47|89.64|A
+KHM|KH|Kambodscha|Phnom Penh|11.56|104.92|A
+CHN|CN|China|Peking|39.90|116.40|A
+GEO|GE|Georgien|Tiflis|41.72|44.79|A
+IND|IN|Indien|Neu-Delhi|28.61|77.21|A
+IDN|ID|Indonesien|Jakarta|-6.21|106.85|A
+IRN|IR|Iran|Teheran|35.69|51.39|A
+IRQ|IQ|Irak|Bagdad|33.31|44.36|A
+ISR|IL|Israel|Jerusalem|31.77|35.21|A
+JPN|JP|Japan|Tokio|35.68|139.69|A
+JOR|JO|Jordanien|Amman|31.95|35.93|A
+KAZ|KZ|Kasachstan|Astana|51.17|71.43|A
+KWT|KW|Kuwait|Kuwait-Stadt|29.38|47.98|A
+KGZ|KG|Kirgisistan|Bischkek|42.87|74.59|A
+LAO|LA|Laos|Vientiane|17.98|102.63|A
+LBN|LB|Libanon|Beirut|33.89|35.50|A
+MYS|MY|Malaysia|Kuala Lumpur|3.14|101.69|A
+MNG|MN|Mongolei|Ulaanbaatar|47.89|106.91|A
+MMR|MM|Myanmar|Naypyidaw|19.76|96.08|A
+NPL|NP|Nepal|Kathmandu|27.72|85.32|A
+PRK|KP|Nordkorea|Pjöngjang|39.04|125.76|A
+KOR|KR|Südkorea|Seoul|37.57|126.98|A
+OMN|OM|Oman|Maskat|23.59|58.41|A
+PAK|PK|Pakistan|Islamabad|33.68|73.05|A
+PHL|PH|Philippinen|Manila|14.60|120.98|A
+QAT|QA|Katar|Doha|25.29|51.53|A
+SAU|SA|Saudi-Arabien|Riad|24.71|46.68|A
+SGP|SG|Singapur|Singapur|1.35|103.82|A
+SYR|SY|Syrien|Damaskus|33.51|36.29|A
+TWN|TW|Taiwan|Taipeh|25.03|121.57|A
+TJK|TJ|Tadschikistan|Duschanbe|38.56|68.79|A
+THA|TH|Thailand|Bangkok|13.76|100.50|A
+TKM|TM|Turkmenistan|Aşgabat|37.96|58.33|A
+ARE|AE|Vereinigte Arabische Emirate|Abu Dhabi|24.45|54.38|A
+UZB|UZ|Usbekistan|Taschkent|41.30|69.24|A
+VNM|VN|Vietnam|Hanoi|21.03|105.85|A
+YEM|YE|Jemen|Sanaa|15.37|44.19|A
+DZA|DZ|Algerien|Algier|36.75|3.06|F
+AGO|AO|Angola|Luanda|-8.84|13.23|F
+BEN|BJ|Benin|Porto-Novo|6.50|2.60|F
+BWA|BW|Botswana|Gaborone|-24.65|25.91|F
+BFA|BF|Burkina Faso|Ouagadougou|12.37|-1.52|F
+BDI|BI|Burundi|Gitega|-3.43|29.93|F
+CMR|CM|Kamerun|Jaunde|3.87|11.52|F
+CAF|CF|Zentralafrikanische Republik|Bangui|4.39|18.56|F
+TCD|TD|Tschad|N’Djamena|12.13|15.06|F
+COD|CD|DR Kongo|Kinshasa|-4.32|15.31|F
+COG|CG|Republik Kongo|Brazzaville|-4.27|15.28|F
+CIV|CI|Elfenbeinküste|Yamoussoukro|6.83|-5.29|F
+DJI|DJ|Dschibuti|Dschibuti|11.59|43.15|F
+EGY|EG|Ägypten|Kairo|30.04|31.24|F
+ERI|ER|Eritrea|Asmara|15.32|38.93|F
+ETH|ET|Äthiopien|Addis Abeba|9.03|38.74|F
+GAB|GA|Gabun|Libreville|0.42|9.47|F
+GMB|GM|Gambia|Banjul|13.45|-16.58|F
+GHA|GH|Ghana|Accra|5.60|-0.19|F
+GIN|GN|Guinea|Conakry|9.64|-13.58|F
+GNB|GW|Guinea-Bissau|Bissau|11.86|-15.60|F
+GNQ|GQ|Äquatorialguinea|Malabo|3.75|8.78|F
+KEN|KE|Kenia|Nairobi|-1.29|36.82|F
+LSO|LS|Lesotho|Maseru|-29.31|27.48|F
+LBR|LR|Liberia|Monrovia|6.30|-10.80|F
+LBY|LY|Libyen|Tripolis|32.89|13.19|F
+MDG|MG|Madagaskar|Antananarivo|-18.88|47.51|F
+MWI|MW|Malawi|Lilongwe|-13.96|33.79|F
+MLI|ML|Mali|Bamako|12.64|-8.00|F
+MRT|MR|Mauretanien|Nouakchott|18.08|-15.98|F
+MAR|MA|Marokko|Rabat|34.02|-6.83|F
+MOZ|MZ|Mosambik|Maputo|-25.97|32.57|F
+NAM|NA|Namibia|Windhoek|-22.56|17.08|F
+NER|NE|Niger|Niamey|13.51|2.11|F
+NGA|NG|Nigeria|Abuja|9.08|7.40|F
+RWA|RW|Ruanda|Kigali|-1.95|30.06|F
+SEN|SN|Senegal|Dakar|14.72|-17.47|F
+SLE|SL|Sierra Leone|Freetown|8.48|-13.23|F
+SOM|SO|Somalia|Mogadischu|2.05|45.32|F
+ZAF|ZA|Südafrika|Pretoria|-25.75|28.19|F
+SSD|SS|Südsudan|Juba|4.85|31.58|F
+SDN|SD|Sudan|Khartum|15.50|32.56|F
+SWZ|SZ|Eswatini|Mbabane|-26.31|31.14|F
+TZA|TZ|Tansania|Dodoma|-6.16|35.75|F
+TGO|TG|Togo|Lomé|6.13|1.22|F
+TUN|TN|Tunesien|Tunis|36.81|10.18|F
+UGA|UG|Uganda|Kampala|0.35|32.58|F
+ZMB|ZM|Sambia|Lusaka|-15.39|28.32|F
+ZWE|ZW|Simbabwe|Harare|-17.83|31.05|F
+CAN|CA|Kanada|Ottawa|45.42|-75.70|N
+USA|US|USA|Washington, D.C.|38.91|-77.04|N
+MEX|MX|Mexiko|Mexiko-Stadt|19.43|-99.13|N
+GTM|GT|Guatemala|Guatemala-Stadt|14.63|-90.51|N
+BLZ|BZ|Belize|Belmopan|17.25|-88.77|N
+HND|HN|Honduras|Tegucigalpa|14.07|-87.19|N
+SLV|SV|El Salvador|San Salvador|13.69|-89.22|N
+NIC|NI|Nicaragua|Managua|12.11|-86.24|N
+CRI|CR|Costa Rica|San José|9.93|-84.08|N
+PAN|PA|Panama|Panama-Stadt|8.98|-79.52|N
+CUB|CU|Kuba|Havanna|23.11|-82.37|N
+JAM|JM|Jamaika|Kingston|17.97|-76.79|N
+HTI|HT|Haiti|Port-au-Prince|18.59|-72.31|N
+DOM|DO|Dominikanische Republik|Santo Domingo|18.49|-69.93|N
+GRL|GL|Grönland|Nuuk|64.18|-51.72|N
+ARG|AR|Argentinien|Buenos Aires|-34.60|-58.38|S
+BOL|BO|Bolivien|Sucre|-19.05|-65.26|S
+BRA|BR|Brasilien|Brasília|-15.79|-47.88|S
+CHL|CL|Chile|Santiago de Chile|-33.45|-70.67|S
+COL|CO|Kolumbien|Bogotá|4.71|-74.07|S
+ECU|EC|Ecuador|Quito|-0.18|-78.47|S
+GUY|GY|Guyana|Georgetown|6.80|-58.16|S
+PRY|PY|Paraguay|Asunción|-25.26|-57.58|S
+PER|PE|Peru|Lima|-12.05|-77.04|S
+SUR|SR|Suriname|Paramaribo|5.85|-55.20|S
+URY|UY|Uruguay|Montevideo|-34.90|-56.16|S
+VEN|VE|Venezuela|Caracas|10.48|-66.90|S
+AUS|AU|Australien|Canberra|-35.28|149.13|O
+NZL|NZ|Neuseeland|Wellington|-41.29|174.78|O
+PNG|PG|Papua-Neuguinea|Port Moresby|-9.44|147.18|O
+FJI|FJ|Fidschi|Suva|-18.14|178.44|O
+`;
+
+// Namen für Kartenflächen ohne eigenen Eintrag oben
+const EXTRA_NAMES = {
+  ESH: 'Westsahara', FLK: 'Falklandinseln', NCL: 'Neukaledonien', PRI: 'Puerto Rico',
+  TTO: 'Trinidad und Tobago', BHS: 'Bahamas', SLB: 'Salomonen', VUT: 'Vanuatu', TLS: 'Osttimor',
+  BRN: 'Brunei', ATF: 'Franz. Süd- und Antarktisgebiete', 'Kosovo': 'Kosovo',
+  'Somaliland': 'Somaliland', 'Northern Cyprus': 'Nordzypern', 'N. Cyprus': 'Nordzypern', LKA: 'Sri Lanka',
+  PSE: 'Palästina', KOS: 'Kosovo', CYN: 'Nordzypern', SOL: 'Somaliland'
+};
+
+// Orte: Name|Zusatz|lat|lon|Tags (w=Welt, e=Europa, d=Deutschland)
+const SPOT_RAW = `
+Eiffelturm|Wahrzeichen|48.858|2.294|we
+Kolosseum|Wahrzeichen|41.890|12.492|we
+Freiheitsstatue|Wahrzeichen|40.689|-74.045|w
+Machu Picchu|Inka-Ruinen|-13.163|-72.545|w
+Chinesische Mauer (Badaling)|Weltwunder|40.36|116.02|w
+Taj Mahal|Mausoleum|27.175|78.042|w
+Pyramiden von Gizeh|Weltwunder|29.979|31.134|w
+Sydney Opera House|Wahrzeichen|-33.857|151.215|w
+Christusstatue (Rio)|Wahrzeichen|-22.952|-43.211|w
+Mount Everest|Höchster Berg der Welt|27.988|86.925|w
+Kilimandscharo|Höchster Berg Afrikas|-3.067|37.356|w
+Angkor Wat|Tempelanlage|13.412|103.867|w
+Petra|Felsenstadt|30.328|35.444|w
+Akropolis|Wahrzeichen|37.972|23.726|we
+Stonehenge|Steinkreis|51.179|-1.826|we
+Sagrada Família|Basilika|41.404|2.174|we
+Golden Gate Bridge|Brücke|37.820|-122.479|w
+Grand Canyon|Schlucht|36.10|-112.11|w
+Niagarafälle|Wasserfälle|43.08|-79.07|w
+Victoriafälle|Wasserfälle|-17.92|25.86|w
+Uluru|Heiliger Berg|-25.34|131.04|w
+Burj Khalifa|Höchstes Gebäude|25.197|55.274|w
+Fuji|Vulkan|35.36|138.73|w
+Kap der Guten Hoffnung|Kap|-34.36|18.47|w
+Osterinsel|Insel|-27.12|-109.37|w
+Galápagos-Inseln|Inseln|-0.60|-90.40|w
+Nordkap|Nördlichster Punkt Europas|71.17|25.78|we
+Matterhorn|Berg|45.976|7.658|we
+Schiefer Turm von Pisa|Wahrzeichen|43.723|10.397|we
+Big Ben|Wahrzeichen|51.501|-0.125|we
+Atomium|Wahrzeichen|50.895|4.341|e
+Markusplatz Venedig|Platz|45.434|12.339|we
+Mont-Saint-Michel|Klosterinsel|48.636|-1.511|e
+Hagia Sophia|Bauwerk|41.008|28.980|we
+Alhambra|Palast|37.176|-3.588|e
+Kreml|Moskau|55.752|37.617|we
+Ätna|Vulkan|37.75|14.99|e
+Vesuv|Vulkan|40.82|14.43|e
+Geysir Strokkur|Island|64.31|-20.30|e
+Preikestolen|Felsplateau|58.986|6.190|e
+Meteora-Klöster|Klöster|39.72|21.63|e
+Göreme (Kappadokien)|Felslandschaft|38.64|34.83|we
+Schloss Neuschwanstein|Schloss|47.557|10.750|wed
+New York|Stadt|40.71|-74.01|w
+Los Angeles|Stadt|34.05|-118.24|w
+Chicago|Stadt|41.88|-87.63|w
+Toronto|Stadt|43.65|-79.38|w
+Vancouver|Stadt|49.28|-123.12|w
+Rio de Janeiro|Stadt|-22.91|-43.17|w
+São Paulo|Stadt|-23.55|-46.63|w
+Mumbai|Stadt|19.08|72.88|w
+Shanghai|Stadt|31.23|121.47|w
+Hongkong|Stadt|22.32|114.17|w
+Istanbul|Stadt|41.01|28.98|we
+Lagos|Stadt|6.52|3.38|w
+Kapstadt|Stadt|-33.92|18.42|w
+Sydney|Stadt|-33.87|151.21|w
+Melbourne|Stadt|-37.81|144.96|w
+Dubai|Stadt|25.20|55.27|w
+Honolulu|Stadt|21.31|-157.86|w
+Anchorage|Stadt|61.22|-149.90|w
+Johannesburg|Stadt|-26.20|28.05|w
+Casablanca|Stadt|33.57|-7.59|w
+Osaka|Stadt|34.69|135.50|w
+Karachi|Stadt|24.86|67.01|w
+Wladiwostok|Stadt|43.12|131.89|w
+Nowosibirsk|Stadt|55.01|82.93|w
+Perth|Stadt|-31.95|115.86|w
+Auckland|Stadt|-36.85|174.76|w
+Timbuktu|Stadt|16.77|-3.00|w
+Marrakesch|Stadt|31.63|-8.00|w
+Sansibar|Insel|-6.16|39.19|w
+Ushuaia|Südlichste Stadt|-54.80|-68.30|w
+Longyearbyen|Spitzbergen|78.22|15.65|we
+Barcelona|Stadt|41.39|2.17|e
+Mailand|Stadt|45.46|9.19|e
+München|Stadt|48.14|11.58|e
+Hamburg|Stadt|53.55|9.99|e
+Neapel|Stadt|40.85|14.27|e
+Florenz|Stadt|43.77|11.26|e
+Marseille|Stadt|43.30|5.37|e
+Lyon|Stadt|45.76|4.84|e
+Nizza|Stadt|43.70|7.27|e
+Bordeaux|Stadt|44.84|-0.58|e
+Porto|Stadt|41.15|-8.61|e
+Sevilla|Stadt|37.39|-5.98|e
+Valencia|Stadt|39.47|-0.38|e
+Manchester|Stadt|53.48|-2.24|e
+Edinburgh|Stadt|55.95|-3.19|e
+Krakau|Stadt|50.06|19.94|e
+Danzig|Stadt|54.35|18.65|e
+Göteborg|Stadt|57.71|11.97|e
+Bergen|Stadt|60.39|5.32|e
+Thessaloniki|Stadt|40.64|22.94|e
+Split|Stadt|43.51|16.44|e
+Salzburg|Stadt|47.81|13.06|e
+Zürich|Stadt|47.38|8.54|e
+Genf|Stadt|46.20|6.14|e
+Antwerpen|Stadt|51.22|4.40|e
+Rotterdam|Stadt|51.92|4.48|e
+Odessa|Stadt|46.48|30.72|e
+Palermo|Stadt|38.12|13.36|e
+Palma (Mallorca)|Stadt|39.57|2.65|e
+Heraklion (Kreta)|Stadt|35.34|25.13|e
+Rovaniemi|Stadt am Polarkreis|66.50|25.73|e
+Murmansk|Stadt|68.97|33.08|e
+Gibraltar|Felsen|36.14|-5.35|e
+Sankt Petersburg|Stadt|59.93|30.34|we
+Tromsø|Stadt|69.65|18.96|e
+Zugspitze|Höchster Berg Deutschlands|47.421|10.985|d
+Brandenburger Tor|Berlin|52.516|13.378|d
+Kölner Dom|Köln|50.941|6.958|d
+Brocken|Harz|51.800|10.617|d
+Loreley|Rheinfelsen|50.140|7.729|d
+Kap Arkona|Rügen|54.679|13.432|d
+Westerland|Sylt|54.907|8.308|d
+Helgoland|Insel|54.182|7.885|d
+Insel Mainau|Bodensee|47.705|9.194|d
+Elbphilharmonie|Hamburg|53.541|9.984|d
+Wartburg|Eisenach|50.966|10.307|d
+Zeche Zollverein|Essen|51.486|7.044|d
+Frauenkirche|Dresden|51.052|13.742|d
+Porta Nigra|Trier|49.760|6.644|d
+Hermannsdenkmal|Teutoburger Wald|51.912|8.840|d
+Völkerschlachtdenkmal|Leipzig|51.312|12.413|d
+Schloss Sanssouci|Potsdam|52.404|13.038|d
+Königssee|Berchtesgaden|47.553|12.978|d
+Saarschleife|Mettlach|49.503|6.547|d
+Feldberg|Schwarzwald|47.874|8.004|d
+Fichtelberg|Erzgebirge|50.429|12.954|d
+Spreewald|Lübbenau|51.867|13.963|d
+Nürburgring|Eifel|50.335|6.947|d
+Deutsches Eck|Koblenz|50.364|7.606|d
+Heidelberger Schloss|Heidelberg|49.410|8.715|d
+Externsteine|Teutoburger Wald|51.869|8.917|d
+`;
+
+// Bundesländer: Code|Name|Hauptstadt|engl. Name
+const STATE_RAW = `
+BW|Baden-Württemberg|Stuttgart|Baden-Wurttemberg
+BY|Bayern|München|Bavaria
+BE|Berlin|Berlin|Berlin
+BB|Brandenburg|Potsdam|Brandenburg
+HB|Bremen|Bremen|Bremen
+HH|Hamburg|Hamburg|Hamburg
+HE|Hessen|Wiesbaden|Hesse
+MV|Mecklenburg-Vorpommern|Schwerin|Mecklenburg-Western Pomerania
+NI|Niedersachsen|Hannover|Lower Saxony
+NW|Nordrhein-Westfalen|Düsseldorf|North Rhine-Westphalia
+RP|Rheinland-Pfalz|Mainz|Rhineland-Palatinate
+SL|Saarland|Saarbrücken|Saarland
+SN|Sachsen|Dresden|Saxony
+ST|Sachsen-Anhalt|Magdeburg|Saxony-Anhalt
+SH|Schleswig-Holstein|Kiel|Schleswig-Holstein
+TH|Thüringen|Erfurt|Thuringia
+`;
+
+// Deutsche Städte: Name|Bundesland|lat|lon|Kfz
+const DECITY_RAW = `
+Berlin|BE|52.52|13.40|B
+Hamburg|HH|53.55|9.99|HH
+München|BY|48.14|11.58|M
+Köln|NW|50.94|6.96|K
+Frankfurt am Main|HE|50.11|8.68|F
+Stuttgart|BW|48.78|9.18|S
+Düsseldorf|NW|51.23|6.78|D
+Leipzig|SN|51.34|12.37|L
+Dortmund|NW|51.51|7.47|DO
+Essen|NW|51.46|7.01|E
+Bremen|HB|53.08|8.80|HB
+Dresden|SN|51.05|13.74|DD
+Hannover|NI|52.37|9.73|H
+Nürnberg|BY|49.45|11.08|N
+Duisburg|NW|51.43|6.76|DU
+Bochum|NW|51.48|7.22|BO
+Wuppertal|NW|51.26|7.15|W
+Bielefeld|NW|52.02|8.53|BI
+Bonn|NW|50.73|7.10|BN
+Münster|NW|51.96|7.63|MS
+Mannheim|BW|49.49|8.47|MA
+Karlsruhe|BW|49.01|8.40|KA
+Augsburg|BY|48.37|10.90|A
+Wiesbaden|HE|50.08|8.24|WI
+Kiel|SH|54.32|10.14|KI
+Lübeck|SH|53.87|10.69|HL
+Flensburg|SH|54.79|9.44|FL
+Rostock|MV|54.09|12.10|HRO
+Schwerin|MV|53.63|11.41|SN
+Stralsund|MV|54.31|13.09|HST
+Magdeburg|ST|52.12|11.63|MD
+Halle (Saale)|ST|51.48|11.97|HAL
+Erfurt|TH|50.98|11.03|EF
+Jena|TH|50.93|11.59|J
+Weimar|TH|50.98|11.33|WE
+Potsdam|BB|52.39|13.06|P
+Cottbus|BB|51.76|14.33|CB
+Frankfurt (Oder)|BB|52.35|14.55|FF
+Mainz|RP|49.99|8.25|MZ
+Trier|RP|49.75|6.64|TR
+Koblenz|RP|50.36|7.59|KO
+Kaiserslautern|RP|49.44|7.77|KL
+Ludwigshafen|RP|49.48|8.44|LU
+Saarbrücken|SL|49.24|6.99|SB
+Freiburg im Breisgau|BW|47.99|7.84|FR
+Konstanz|BW|47.66|9.18|KN
+Ulm|BW|48.40|9.99|UL
+Heidelberg|BW|49.40|8.67|HD
+Regensburg|BY|49.01|12.10|R
+Würzburg|BY|49.79|9.95|WÜ
+Passau|BY|48.57|13.43|PA
+Ingolstadt|BY|48.77|11.43|IN
+Bamberg|BY|49.89|10.89|BA
+Bayreuth|BY|49.95|11.58|BT
+Garmisch-Partenkirchen|BY|47.49|11.10|GAP
+Kassel|HE|51.31|9.48|KS
+Darmstadt|HE|49.87|8.65|DA
+Fulda|HE|50.55|9.68|FD
+Göttingen|NI|51.54|9.93|GÖ
+Braunschweig|NI|52.27|10.52|BS
+Oldenburg|NI|53.14|8.21|OL
+Osnabrück|NI|52.28|8.05|OS
+Wolfsburg|NI|52.42|10.79|WOB
+Emden|NI|53.37|7.21|EMD
+Lüneburg|NI|53.25|10.41|LG
+Bremerhaven|HB|53.55|8.58|
+Chemnitz|SN|50.83|12.92|C
+Zwickau|SN|50.72|12.50|Z
+Görlitz|SN|51.15|14.99|GR
+Aachen|NW|50.78|6.08|AC
+Paderborn|NW|51.72|8.75|PB
+Siegen|NW|50.87|8.02|SI
+Gelsenkirchen|NW|51.51|7.10|GE
+Dessau-Roßlau|ST|51.83|12.24|DE
+Lutherstadt Wittenberg|ST|51.87|12.65|WB
+Stendal|ST|52.61|11.86|SDL
+Neubrandenburg|MV|53.56|13.26|NB
+Greifswald|MV|54.10|13.38|HGW
+Gera|TH|50.88|12.08|G
+`;
+
+function parseRows(raw) { return raw.trim().split('\n').map(l => l.split('|')); }
+const COUNTRIES = parseRows(COUNTRY_RAW).map(([iso3, iso2, name, cap, lat, lon, ct]) => ({ iso3, iso2, name, cap, lat: +lat, lon: +lon, ct }));
+const C_BY = Object.fromEntries(COUNTRIES.map(c => [c.iso3, c]));
+const SPOTS = parseRows(SPOT_RAW).map(([name, sub, lat, lon, tags]) => ({ name, sub, lat: +lat, lon: +lon, tags }));
+const STATES = parseRows(STATE_RAW).map(([code, name, cap, en]) => ({ code, name, cap, en }));
+const S_BY = Object.fromEntries(STATES.map(s => [s.code, s]));
+const DECITIES = parseRows(DECITY_RAW).map(([name, st, lat, lon, kfz]) => ({ name, st, lat: +lat, lon: +lon, kfz: kfz || '' }));
+const flagOf = iso2 => iso2 ? String.fromCodePoint(...[...iso2.toUpperCase()].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65)) : '';
+
+// ISO-Nummern (für die detaillierte Weltkarte)
+const ISO_NUM_RAW = `ALB:8 AND:20 AUT:40 BLR:112 BEL:56 BIH:70 BGR:100 HRV:191 CYP:196 CZE:203 DNK:208 EST:233 FIN:246 FRA:250 DEU:276 GRC:300 HUN:348 ISL:352 IRL:372 ITA:380 LVA:428 LIE:438 LTU:440 LUX:442 MLT:470 MDA:498 MCO:492 MNE:499 NLD:528 MKD:807 NOR:578 POL:616 PRT:620 ROU:642 RUS:643 SMR:674 SRB:688 SVK:703 SVN:705 ESP:724 SWE:752 CHE:756 UKR:804 GBR:826 VAT:336 TUR:792 AFG:4 ARM:51 AZE:31 BGD:50 BTN:64 KHM:116 CHN:156 GEO:268 IND:356 IDN:360 IRN:364 IRQ:368 ISR:376 JPN:392 JOR:400 KAZ:398 KWT:414 KGZ:417 LAO:418 LBN:422 MYS:458 MNG:496 MMR:104 NPL:524 PRK:408 KOR:410 OMN:512 PAK:586 PHL:608 QAT:634 SAU:682 SGP:702 SYR:760 TWN:158 TJK:762 THA:764 TKM:795 ARE:784 UZB:860 VNM:704 YEM:887 DZA:12 AGO:24 BEN:204 BWA:72 BFA:854 BDI:108 CMR:120 CAF:140 TCD:148 COD:180 COG:178 CIV:384 DJI:262 EGY:818 ERI:232 ETH:231 GAB:266 GMB:270 GHA:288 GIN:324 GNB:624 GNQ:226 KEN:404 LSO:426 LBR:430 LBY:434 MDG:450 MWI:454 MLI:466 MRT:478 MAR:504 MOZ:508 NAM:516 NER:562 NGA:566 RWA:646 SEN:686 SLE:694 SOM:706 ZAF:710 SSD:728 SDN:729 SWZ:748 TZA:834 TGO:768 TUN:788 UGA:800 ZMB:894 ZWE:716 CAN:124 USA:840 MEX:484 GTM:320 BLZ:84 HND:340 SLV:222 NIC:558 CRI:188 PAN:591 CUB:192 JAM:388 HTI:332 DOM:214 GRL:304 ARG:32 BOL:68 BRA:76 CHL:152 COL:170 ECU:218 GUY:328 PRY:600 PER:604 SUR:740 URY:858 VEN:862 AUS:36 NZL:554 PNG:598 FJI:242 ESH:732 FLK:238 NCL:540 PRI:630 TTO:780 BHS:44 SLB:90 VUT:548 TLS:626 BRN:96 ATF:260 LKA:144 PSE:275 ATA:10 BHR:48 CPV:132 COM:174 MUS:480 MDV:462 SYC:690 STP:678 BRB:52 ATG:28 DMA:212 GRD:308 KNA:659 LCA:662 VCT:670 WSM:882 TON:776 KIR:296 FSM:583 MHL:584 PLW:585 NRU:520 TUV:798 HKG:344 MAC:446 NFK:574 FRO:234 IMN:833 GGY:831 JEY:832 ALA:248 GIB:292 BMU:60 CYM:136 TCA:796 VGB:92 VIR:850 AIA:660 MSR:500 ABW:533 CUW:531 SXM:534 PYF:258 GUM:316 MNP:580 ASM:16 COK:184 NIU:570 WLF:876 SPM:666 SHN:654 IOT:86 HMD:334 SGS:239 PCN:612 BLM:652 MAF:663`;
+const NUM2ISO = {}; ISO_NUM_RAW.split(/\s+/).forEach(x => { const [i, n] = x.split(':'); NUM2ISO[+n] = i; });
+Object.assign(EXTRA_NAMES, { BHR: 'Bahrain', CPV: 'Kap Verde', COM: 'Komoren', MUS: 'Mauritius', MDV: 'Malediven', SYC: 'Seychellen',
+  STP: 'São Tomé und Príncipe', BRB: 'Barbados', HKG: 'Hongkong', FRO: 'Färöer', IMN: 'Isle of Man', ALA: 'Åland', GIB: 'Gibraltar',
+  WSM: 'Samoa', TON: 'Tonga', ATA: 'Antarktis', PYF: 'Französisch-Polynesien', 'Kosovo': 'Kosovo', 'N. Cyprus': 'Nordzypern',
+  'Somaliland': 'Somaliland', 'Siachen Glacier': 'Siachen-Gletscher' });
+
+// Einwohner (Mio.) : Fläche (1000 km²)
+const POPAREA_RAW = `ALB:2.8:28.7 AND:0.08:0.47 AUT:9.1:83.9 BLR:9.2:207.6 BEL:11.8:30.7 BIH:3.2:51.2 BGR:6.4:111 HRV:3.9:56.6 CYP:1.3:9.3 CZE:10.9:78.9 DNK:6.0:42.9 EST:1.4:45.3 FIN:5.6:338 FRA:68.4:552 DEU:84.5:357.6 GRC:10.4:132 HUN:9.6:93 ISL:0.39:103 IRL:5.3:70.3 ITA:59:302 LVA:1.9:64.6 LIE:0.04:0.16 LTU:2.9:65.3 LUX:0.67:2.6 MLT:0.56:0.32 MDA:2.4:33.8 MCO:0.04:0.002 MNE:0.62:13.8 NLD:17.9:41.5 MKD:1.8:25.7 NOR:5.5:385 POL:36.6:312.7 PRT:10.6:92.2 ROU:19:238 RUS:144:17098 SMR:0.03:0.06 SRB:6.6:88.4 SVK:5.4:49 SVN:2.1:20.3 ESP:48.6:506 SWE:10.6:450 CHE:9:41.3 UKR:37:603.5 GBR:68.3:243.6 TUR:85.5:783.6 AFG:41:652 ARM:3:29.7 AZE:10.2:86.6 BGD:173:148 BTN:0.79:38.4 KHM:17.6:181 CHN:1410:9597 GEO:3.7:69.7 IND:1440:3287 IDN:280:1905 IRN:90:1648 IRQ:46:438 ISR:9.9:22.1 JPN:124:378 JOR:11.4:89.3 KAZ:20.3:2725 KWT:4.9:17.8 KGZ:7.2:200 LAO:7.7:237 LBN:5.4:10.5 MYS:34:330 MNG:3.5:1564 MMR:54:677 NPL:30:147 PRK:26:120.5 KOR:51.7:100.4 OMN:5.2:309.5 PAK:245:796 PHL:115:300 QAT:2.9:11.6 SAU:33:2150 SGP:6:0.73 SYR:24:185 TWN:23.4:36.2 TJK:10.4:141 THA:71.7:513 TKM:7.4:488 ARE:10:83.6 UZB:36.8:449 VNM:101:331 YEM:35:528 DZA:46.5:2382 AGO:37:1247 BEN:14.1:114.8 BWA:2.5:582 BFA:23.5:274 BDI:13.6:27.8 CMR:29:475 CAF:5.9:623 TCD:19:1284 COD:106:2345 COG:6.2:342 CIV:31:322.5 DJI:1.1:23.2 EGY:114:1002 ERI:3.7:117.6 ETH:129:1104 GAB:2.5:267.7 GMB:2.8:11.3 GHA:34:238.5 GIN:14.5:245.9 GNB:2.2:36.1 GNQ:1.9:28.1 KEN:56:580 LSO:2.3:30.4 LBR:5.5:111.4 LBY:7.4:1760 MDG:31:587 MWI:21.5:118.5 MLI:24:1240 MRT:5:1031 MAR:38:446.6 MOZ:34:801.6 NAM:3:824 NER:27:1267 NGA:228:924 RWA:14.3:26.3 SEN:18.5:196.7 SLE:8.6:71.7 SOM:19:637.7 ZAF:63:1221 SSD:11.9:644 SDN:50:1886 SWZ:1.2:17.4 TZA:68:947 TGO:9.5:56.8 TUN:12.3:163.6 UGA:49:241.6 ZMB:21:752.6 ZWE:16.6:390.8 CAN:41:9985 USA:340:9834 MEX:130:1964 GTM:18.4:108.9 BLZ:0.41:23 HND:10.6:112.5 SLV:6.3:21 NIC:7:130.4 CRI:5.2:51.1 PAN:4.5:75.4 CUB:11:109.9 JAM:2.8:11 HTI:11.8:27.8 DOM:11.4:48.7 ARG:46:2780 BOL:12.4:1099 BRA:212:8516 CHL:19.7:756 COL:52.9:1142 ECU:18:283.6 GUY:0.83:215 PRY:6.9:406.8 PER:34:1285 SUR:0.63:163.8 URY:3.4:176 VEN:28.4:916.4 AUS:27.2:7692 NZL:5.3:268 PNG:10.3:462.8 FJI:0.93:18.3`;
+POPAREA_RAW.split(/\s+/).forEach(x => { const [i, p, a] = x.split(':'); if (C_BY[i]) { C_BY[i].pop = +p; C_BY[i].area = +a; } });
+
+// Einwohner deutscher Städte (Tsd.)
+const DEPOP_RAW = `Berlin:3755 Hamburg:1892 München:1512 Köln:1084 Frankfurt am Main:773 Stuttgart:633 Düsseldorf:631 Leipzig:616 Dortmund:595 Essen:584 Bremen:577 Dresden:566 Hannover:548 Nürnberg:527 Duisburg:503 Bochum:365 Wuppertal:358 Bielefeld:338 Bonn:335 Münster:320 Mannheim:316 Karlsruhe:308 Augsburg:302 Wiesbaden:283 Gelsenkirchen:263 Aachen:252 Braunschweig:251 Chemnitz:249 Kiel:248 Magdeburg:240 Halle (Saale):239 Freiburg im Breisgau:236 Lübeck:218 Erfurt:216 Mainz:220 Rostock:209 Kassel:204 Potsdam:185 Saarbrücken:181 Oldenburg:172 Osnabrück:167 Heidelberg:162 Darmstadt:162 Regensburg:157 Paderborn:156 Ingolstadt:142 Würzburg:128 Ulm:128 Wolfsburg:125 Göttingen:118 Koblenz:115 Trier:112 Jena:111 Cottbus:98 Schwerin:98`;
+DEPOP_RAW.split(/ (?=[A-ZÄÖÜ])/).forEach(x => { const [n, p] = x.split(':'); const c = DECITIES.find(c => c.name === n); if (c) c.pop = +p; });
+
+// Flüsse: Stadt|Fluss|Tags (w Welt, e Europa, d Deutschland)
+const RIVER_RAW = `
+Wien|Donau|we
+Budapest|Donau|we
+Bratislava|Donau|e
+Paris|Seine|we
+London|Themse|we
+Rom|Tiber|we
+Prag|Moldau|we
+Kairo|Nil|w
+Khartum|Nil|w
+Lissabon|Tejo|e
+Warschau|Weichsel|e
+Krakau|Weichsel|e
+Florenz|Arno|e
+Pisa|Arno|e
+Bagdad|Tigris|w
+Kiew|Dnepr|e
+Basel|Rhein|e
+Sevilla|Guadalquivir|e
+Moskau|Moskwa|e
+Dublin|Liffey|e
+Bordeaux|Garonne|e
+Toulouse|Garonne|e
+Turin|Po|e
+Porto|Douro|e
+Saragossa|Ebro|e
+Sankt Petersburg|Newa|e
+Riga|Daugava|e
+New Orleans|Mississippi|w
+Wuhan|Jangtse|w
+Varanasi|Ganges|w
+Bamako|Niger|w
+Niamey|Niger|w
+Kinshasa|Kongo|w
+Montreal|Sankt-Lorenz-Strom|w
+Vientiane|Mekong|w
+Berlin|Spree|d
+München|Isar|d
+Frankfurt am Main|Main|d
+Würzburg|Main|d
+Stuttgart|Neckar|d
+Heidelberg|Neckar|d
+Köln|Rhein|d
+Düsseldorf|Rhein|d
+Bonn|Rhein|d
+Mainz|Rhein|d
+Dresden|Elbe|d
+Hamburg|Elbe|d
+Magdeburg|Elbe|d
+Bremen|Weser|d
+Hameln|Weser|d
+Hannover|Leine|d
+Göttingen|Leine|d
+Regensburg|Donau|d
+Ulm|Donau|d
+Ingolstadt|Donau|d
+Trier|Mosel|d
+Frankfurt (Oder)|Oder|d
+Kassel|Fulda|d
+Nürnberg|Pegnitz|d
+Erfurt|Gera|d
+Jena|Saale|d
+Halle (Saale)|Saale|d
+Rostock|Warnow|d
+Saarbrücken|Saar|d
+Potsdam|Havel|d
+Bamberg|Regnitz|d
+`;
+const RIVERS = parseRows(RIVER_RAW).map(([city, river, tags]) => ({ city, river, tags }));
+
+// Berge: Name|Land (ISO3) bzw. Bundesland|Tags
+const MOUNT_RAW = `
+Ätna|ITA|we
+Vesuv|ITA|e
+Olymp|GRC|we
+Teide|ESP|we
+Mulhacén|ESP|e
+Ben Nevis|GBR|e
+Galdhøpiggen|NOR|e
+Triglav|SVN|e
+Elbrus|RUS|we
+Großglockner|AUT|e
+Dufourspitze|CHE|e
+Musala|BGR|e
+Gerlachovský štít|SVK|e
+Hvannadalshnúkur|ISL|e
+Moldoveanu|ROU|e
+Ararat|TUR|w
+Kilimandscharo|TZA|w
+Aconcagua|ARG|w
+Denali|USA|w
+Fuji|JPN|w
+Mount Kosciuszko|AUS|w
+Aoraki / Mount Cook|NZL|w
+Mount Kenya|KEN|w
+Toubkal|MAR|w
+Damavand|IRN|w
+Chimborazo|ECU|w
+Huascarán|PER|w
+Pico de Orizaba|MEX|w
+Mount Logan|CAN|w
+Kinabalu|MYS|w
+Annapurna|NPL|w
+Tafelberg|ZAF|w
+Zuckerhut|BRA|w
+Krakatau|IDN|w
+Ras Dashen|ETH|w
+Zugspitze|BY|d
+Watzmann|BY|d
+Großer Arber|BY|d
+Brocken|ST|d
+Feldberg (Schwarzwald)|BW|d
+Fichtelberg|SN|d
+Wasserkuppe|HE|d
+Großer Feldberg (Taunus)|HE|d
+Großer Inselsberg|TH|d
+Schneekopf|TH|d
+Kahler Asten|NW|d
+Erbeskopf|RP|d
+Hohe Acht|RP|d
+Wurmberg|NI|d
+Hagelberg|BB|d
+Bungsberg|SH|d
+Helpter Berge|MV|d
+Dollberg|SL|d
+`;
+const MOUNTS = parseRows(MOUNT_RAW).map(([name, loc, tags]) => ({ name, loc, tags }));
+
+// Berghöhen (m)
+const HEIGHTS = { 'Ätna': 3357, 'Vesuv': 1281, 'Olymp': 2918, 'Teide': 3715, 'Mulhacén': 3479, 'Ben Nevis': 1345, 'Galdhøpiggen': 2469, 'Triglav': 2864,
+  'Elbrus': 5642, 'Großglockner': 3798, 'Dufourspitze': 4634, 'Musala': 2925, 'Gerlachovský štít': 2655, 'Hvannadalshnúkur': 2110, 'Moldoveanu': 2544,
+  'Ararat': 5137, 'Kilimandscharo': 5895, 'Aconcagua': 6961, 'Denali': 6190, 'Fuji': 3776, 'Mount Kosciuszko': 2228, 'Aoraki / Mount Cook': 3724,
+  'Mount Kenya': 5199, 'Toubkal': 4167, 'Damavand': 5610, 'Chimborazo': 6263, 'Huascarán': 6768, 'Pico de Orizaba': 5636, 'Mount Logan': 5959,
+  'Kinabalu': 4095, 'Annapurna': 8091, 'Tafelberg': 1085, 'Zuckerhut': 396, 'Ras Dashen': 4550, 'Zugspitze': 2962, 'Watzmann': 2713, 'Großer Arber': 1456,
+  'Brocken': 1141, 'Feldberg (Schwarzwald)': 1493, 'Fichtelberg': 1215, 'Wasserkuppe': 950, 'Großer Feldberg (Taunus)': 878, 'Großer Inselsberg': 916,
+  'Schneekopf': 978, 'Kahler Asten': 842, 'Erbeskopf': 816, 'Hohe Acht': 747, 'Wurmberg': 971, 'Hagelberg': 200, 'Bungsberg': 168, 'Helpter Berge': 179, 'Dollberg': 695 };
+MOUNTS.forEach(m => { m.h = HEIGHTS[m.name] || 0; });
+MOUNTS.push({ name: 'Mount Everest', loc: 'NPL', tags: 'w', h: 8849, noLoc: true });
+
+// "Wo bin ich?": Name|Wikipedia-Titel (de)|lat|lon|Tags|Hinweis 1|Hinweis 2|Hinweis 3
+const WHERE_RAW = `
+Eiffelturm|Eiffelturm|48.858|2.294|we|Ich bin aus Eisen und über 300 Meter hoch.|Ich wurde 1889 für eine Weltausstellung gebaut.|Ich stehe am Ufer der Seine.
+Kolosseum|Kolosseum|41.890|12.492|we|Ich bin fast 2000 Jahre alt und war eine Arena.|Hier kämpften einst Gladiatoren.|Ich stehe in einer Hauptstadt am Tiber.
+Freiheitsstatue|Freiheitsstatue|40.689|-74.045|w|Ich bin ein Geschenk aus Frankreich.|Ich halte eine Fackel in die Höhe.|Ich stehe auf einer Insel vor einer Millionenstadt an der Ostküste.
+Machu Picchu|Machu Picchu|-13.163|-72.545|w|Ich liege hoch in den Bergen über einem Fluss.|Ein altes Volk hat mich erbaut, bekannt wurde ich erst 1911.|Ich liege in den Anden, nicht weit von Cusco.
+Taj Mahal|Taj Mahal|27.175|78.042|w|Ich bin aus weißem Marmor.|Ein Herrscher ließ mich für seine verstorbene Frau bauen.|Ich stehe in Agra.
+Pyramiden von Gizeh|Pyramiden von Gizeh|29.979|31.134|w|Ich bin über 4500 Jahre alt.|Ich war ein Grab für Pharaonen.|Ich stehe am Wüstenrand neben einer Millionenstadt am Nil.
+Sydney Opera House|Sydney Opera House|-33.857|151.215|w|Mein Dach sieht aus wie Segel.|Ich bin ein Konzert- und Opernhaus.|Ich stehe an einem berühmten Hafen auf der Südhalbkugel.
+Christusstatue|Cristo Redentor|-22.952|-43.211|w|Ich breite meine Arme weit aus.|Ich stehe auf dem Berg Corcovado.|Unter mir liegt eine Stadt mit dem Zuckerhut.
+Angkor Wat|Angkor Wat|13.412|103.867|w|Ich bin eine riesige Tempelanlage.|Ich bin sogar auf der Flagge meines Landes abgebildet.|Ich liege in Südostasien bei Siem Reap.
+Petra|Petra (Jordanien)|30.328|35.444|w|Ich bin eine Stadt, die in den Fels gehauen wurde.|Man erreicht mich durch eine enge Schlucht, den Siq.|Ich liege in der Wüste im Nahen Osten.
+Akropolis|Akropolis (Athen)|37.972|23.726|we|Ich bin ein Felsen mit antiken Tempeln.|Auf mir steht der Parthenon.|Ich überrage eine Hauptstadt in Südosteuropa.
+Stonehenge|Stonehenge|51.179|-1.826|we|Ich bin ein Kreis aus riesigen Steinen.|Ich bin rund 5000 Jahre alt.|Ich stehe in Südengland.
+Sagrada Família|Sagrada Família|41.404|2.174|we|An mir wird seit über 140 Jahren gebaut.|Mein Architekt hieß Gaudí.|Ich stehe in einer Stadt am Mittelmeer in Katalonien.
+Golden Gate Bridge|Golden Gate Bridge|37.820|-122.479|w|Ich bin eine rote Hängebrücke.|Oft bin ich in Nebel gehüllt.|Ich verbinde eine Stadt in Kalifornien mit dem Norden.
+Grand Canyon|Grand Canyon|36.10|-112.11|w|Ich bin eine riesige Schlucht.|Der Colorado River hat mich geformt.|Ich liege im Südwesten der USA, in Arizona.
+Niagarafälle|Niagarafälle|43.08|-79.07|w|Ich bin ein gewaltiger Wasserfall.|Ich liege genau an einer Landesgrenze.|Ich liege zwischen Eriesee und Ontariosee.
+Victoriafälle|Victoriafälle|-17.92|25.86|w|Ich bin einer der größten Wasserfälle der Welt.|Ich liege am Sambesi.|Ich liege an der Grenze zwischen Sambia und Simbabwe.
+Uluru|Uluru|-25.34|131.04|w|Ich bin ein roter Felsen mitten im Nirgendwo.|Den Aborigines bin ich heilig.|Ich liege im Outback.
+Burj Khalifa|Burj Khalifa|25.197|55.274|w|Ich bin das höchste Gebäude der Welt.|Ich bin über 800 Meter hoch.|Ich stehe in einer Wüstenstadt am Persischen Golf.
+Fuji|Fuji (Vulkan)|35.36|138.73|w|Ich bin ein schneebedeckter Vulkan.|Ich bin der höchste Berg meines Landes.|Ich liege auf einer Insel, nicht weit von Tokio.
+Chinesische Mauer|Chinesische Mauer|40.36|116.02|w|Ich bin Tausende Kilometer lang.|Ich sollte vor Angriffen aus dem Norden schützen.|Ein Teil von mir liegt nahe Peking.
+Mount Everest|Mount Everest|27.988|86.925|w|Ich bin der höchste Berg der Welt.|Ich liege im Himalaya.|Ich liege an der Grenze von Nepal und China.
+Kilimandscharo|Kilimandscharo|-3.067|37.356|w|Ich bin ein Vulkan mit Schnee nahe dem Äquator.|Ich bin der höchste Berg Afrikas.|Ich liege in Tansania.
+Hagia Sophia|Hagia Sophia|41.008|28.980|we|Ich war Kirche, Moschee und Museum.|Meine riesige Kuppel ist fast 1500 Jahre alt.|Ich stehe in einer Stadt am Bosporus.
+Alhambra|Alhambra|37.176|-3.588|e|Ich bin eine maurische Burg mit prachtvollen Gärten.|Ich bin über 700 Jahre alt.|Ich liege in Granada in Andalusien.
+Big Ben|Big Ben|51.501|-0.125|we|Ich bin eine berühmte Glocke in einem Uhrturm.|Ich gehöre zum Parlamentsgebäude.|Ich stehe an der Themse.
+Tower Bridge|Tower Bridge|51.5055|-0.0754|e|Ich bin eine Brücke mit zwei Türmen, die sich öffnen kann.|Ich bin über 125 Jahre alt.|Ich überquere die Themse.
+Schiefer Turm von Pisa|Schiefer Turm von Pisa|43.723|10.397|we|Ich bin ein Glockenturm, der sich neigt.|Ich stehe auf weichem Boden.|Ich stehe in der Toskana.
+Atomium|Atomium|50.895|4.341|e|Ich sehe aus wie ein riesiges Molekül.|Ich wurde für die Weltausstellung 1958 gebaut.|Ich stehe in der Hauptstadt Belgiens.
+Mont-Saint-Michel|Mont-Saint-Michel|48.636|-1.511|e|Ich bin ein Kloster auf einer Felseninsel.|Bei Flut bin ich vom Meer umgeben.|Ich liege an der Küste der Normandie.
+Matterhorn|Matterhorn|45.976|7.658|we|Ich bin ein pyramidenförmiger Berg.|Ich bin über 4400 Meter hoch.|Ich liege bei Zermatt an der Grenze zu Italien.
+Moskauer Kreml|Moskauer Kreml|55.752|37.617|we|Ich bin eine Festung mit roten Mauern.|Neben mir liegt der Rote Platz.|Ich stehe in der größten Stadt Europas.
+Schloss Neuschwanstein|Schloss Neuschwanstein|47.557|10.750|wed|Ich sehe aus wie ein Märchenschloss.|Ein König namens Ludwig ließ mich bauen.|Ich stehe am Alpenrand bei Füssen.
+Brandenburger Tor|Brandenburger Tor|52.516|13.378|ed|Ich bin ein Tor mit Säulen.|Oben auf mir steht eine Quadriga.|Ich stehe in der deutschen Hauptstadt.
+Kölner Dom|Kölner Dom|50.941|6.958|ed|Ich bin eine gotische Kathedrale mit zwei riesigen Türmen.|An mir wurde über 600 Jahre gebaut.|Ich stehe am Rhein direkt neben dem Hauptbahnhof.
+Zugspitze|Zugspitze|47.421|10.985|d|Ich bin der höchste Berg meines Landes.|Auf mir liegt ein Gletscher.|Ich liege bei Garmisch-Partenkirchen.
+Elbphilharmonie|Elbphilharmonie|53.541|9.984|d|Ich bin ein Konzerthaus auf einem alten Speicher.|Meine Glasfassade glitzert wie Wellen.|Ich stehe im Hafen einer Hansestadt.
+Frauenkirche Dresden|Frauenkirche (Dresden)|51.052|13.742|d|Ich bin eine Kirche mit einer großen steinernen Kuppel.|Ich wurde im Krieg zerstört und 2005 wieder geweiht.|Ich stehe in einer Stadt an der Elbe in Sachsen.
+Porta Nigra|Porta Nigra|49.760|6.644|d|Ich bin ein römisches Stadttor.|Mein Name bedeutet „Schwarzes Tor“.|Ich stehe in der ältesten Stadt Deutschlands an der Mosel.
+Wartburg|Wartburg|50.966|10.307|d|Ich bin eine Burg auf einem Berg.|Luther übersetzte bei mir das Neue Testament.|Ich stehe über Eisenach.
+Zeche Zollverein|Zeche Zollverein|51.486|7.044|d|Ich war ein Bergwerk und bin heute Welterbe.|Mein Förderturm ist ein Wahrzeichen.|Ich stehe in Essen im Ruhrgebiet.
+Hermannsdenkmal|Hermannsdenkmal|51.912|8.840|d|Ich bin eine riesige Statue mit erhobenem Schwert.|Ich erinnere an eine Schlacht gegen die Römer.|Ich stehe im Teutoburger Wald.
+Völkerschlachtdenkmal|Völkerschlachtdenkmal|51.312|12.413|d|Ich bin ein gewaltiges Denkmal aus Stein.|Ich erinnere an eine Schlacht gegen Napoleon 1813.|Ich stehe in Leipzig.
+Schloss Sanssouci|Schloss Sanssouci|52.404|13.038|d|Ich bin ein Sommerschloss über Weinbergterrassen.|Friedrich der Große ließ mich bauen.|Ich stehe in Potsdam.
+Königssee|Königssee|47.553|12.978|d|Ich bin ein smaragdgrüner See zwischen steilen Bergen.|Auf mir fahren fast nur Elektroboote.|Ich liege bei Berchtesgaden.
+Kap Arkona|Kap Arkona|54.679|13.432|d|Ich bin ein Kap mit Leuchttürmen über der Steilküste.|Ich liege an der Ostsee.|Ich bin der Nordzipfel der Insel Rügen.
+Helgoland|Helgoland|54.182|7.885|d|Ich bin eine Insel mit roten Felsen.|Hier leben Basstölpel und Kegelrobben.|Ich liege mitten in der Nordsee.
+Heidelberger Schloss|Heidelberger Schloss|49.410|8.715|d|Ich bin eine berühmte Schlossruine.|In meinem Keller steht ein riesiges Weinfass.|Ich thrône über dem Neckar.
+Brocken|Brocken|51.800|10.617|d|Auf mich fährt eine Dampfbahn.|Hexen sollen sich hier in der Walpurgisnacht treffen.|Ich bin der höchste Berg im Harz.
+Loreley|Loreley|50.140|7.729|d|Ich bin ein Schieferfelsen über einem Fluss.|Eine sagenhafte Frau soll hier Schiffer betört haben.|Ich liege am Mittelrhein bei St. Goarshausen.
+Saarschleife|Saarschleife|49.503|6.547|d|Ich bin eine enge Flussbiegung.|Man sieht mich am besten von einem Baumwipfelpfad.|Ich liege bei Mettlach im Saarland.
+Deutsches Eck|Deutsches Eck|50.364|7.606|d|Ich bin eine Landzunge mit einem Reiterstandbild.|Hier fließen zwei Flüsse zusammen.|Ich liege in Koblenz an Rhein und Mosel.
+Bastei|Bastei (Felsformation)|50.962|14.073|d|Ich bin eine Felsformation mit einer Steinbrücke.|Ich liege im Elbsandsteingebirge.|Ich liege in der Sächsischen Schweiz.
+Nürburgring|Nürburgring|50.335|6.947|d|Ich bin eine berühmte Rennstrecke.|Meine Nordschleife heißt „Grüne Hölle“.|Ich liege in der Eifel.
+`;
+const WHERE = parseRows(WHERE_RAW).map(([name, wiki, lat, lon, tags, c1, c2, c3]) => ({ name, wiki, lat: +lat, lon: +lon, tags, clues: [c1, c2, c3] }));
+
+</script>
+<script>
+'use strict';
+// ================= Hilfen =================
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const now = () => performance.now();
+const fmtS = ms => (ms / 1000).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' s';
+const fmtN = n => Math.round(n).toLocaleString('de-DE');
+const cleanName = s => String(s || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').trim().slice(0, 16);
+const RAD = Math.PI / 180;
+function haversine(a, b) {
+  const dLat = (b.lat - a.lat) * RAD, dLon = (b.lon - a.lon) * RAD;
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(s)));
+}
+function destPoint(lat, lon, km, brg) {
+  const d = km / 6371, t = brg * RAD, p1 = lat * RAD, l1 = lon * RAD;
+  const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(t));
+  const l2 = l1 + Math.atan2(Math.sin(t) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
+  return { lat: p2 / RAD, lon: ((l2 / RAD + 540) % 360) - 180 };
+}
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+};
+const MODES = {
+  pin: { ic: '📍', name: 'Pin-Duell', desc: 'Ort wird genannt – tippt ihn auf der Karte an. Wer näher dran ist, macht Schaden. K.o.-Modus mit Lebenspunkten.' },
+  buzz: { ic: '⚡', name: 'Buzzer-Arena', desc: 'Flaggen, Hauptstädte, Kennzeichen … Wer zuerst richtig tippt, holt die Punkte. Nur ein Versuch!' },
+  out: { ic: '✏️', name: 'Umriss-Poker', desc: 'Ein Umriss zeichnet sich langsam. Früh tippen = mehr Punkte, falsch = Minuspunkte.' },
+  route: { ic: '🧭', name: 'Reise-Rennen', desc: 'Von A nach B nur über Nachbarländer. Schnell und mit möglichst wenigen Ländern.' },
+  hot: { ic: '🌡️', name: 'Heiß oder Kalt', desc: 'Ein geheimes Land wird gesucht. Jeder Tipp verrät: wärmer oder kälter? Wer es zuerst findet, gewinnt.' },
+  est: { ic: '📏', name: 'Schätz-Duell', desc: 'Entfernungen, Höhen, Einwohner … Wer näher dran schätzt, holt die Punkte.' },
+  where: { ic: '🎯', name: 'Wo bin ich?', desc: 'Eine Sehenswürdigkeit mit Foto und drei Hinweisen. Je früher dein Pin sitzt, desto mehr Punkte.' },
+  mix: { ic: '🎲', name: 'Mix', desc: 'Alle Modi abwechselnd – die ultimative Prüfung.' }
+};
+const REGIONS = { world: 'Welt', europe: 'Europa', germany: 'Deutschland' };
+const DUR = { pin: 25000, buzz: 12000, out: 15000, est: 20000, where: 36000 };
+const WHERE_STAGE = 12000, WHERE_MULT = [1, 0.7, 0.45];
+const hotDur = reg => reg === 'world' ? 70000 : reg === 'europe' ? 60000 : 45000;
+const routeDur = reg => reg === 'world' ? 90000 : reg === 'europe' ? 75000 : 45000;
+const PIN_SCALE = { world: 1500, europe: 400, germany: 90 };
+const PIN_FULL = { world: 25, europe: 10, germany: 3 };
+const HP0 = 3000;
+const MIX_SEQ = ['pin', 'buzz', 'out', 'est', 'route', 'where', 'buzz', 'hot'];
+
+// ================= Kartendaten =================
+const GEO = { ok: false, de: false, world: null, deu: null, loading: true };
+function loadScript(src, timeout = 20000) {
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    const t = setTimeout(() => rej(new Error('timeout ' + src)), timeout);
+    s.src = src; s.async = true;
+    s.onload = () => { clearTimeout(t); res(); };
+    s.onerror = () => { clearTimeout(t); rej(new Error('load ' + src)); };
+    document.head.appendChild(s);
+  });
+}
+const DM_BASE = 'https://cdn.jsdelivr.net/npm/datamaps@0.5.10/dist/';
+async function grabTopo(file, prop) {
+  await loadScript(DM_BASE + file);
+  const D = window.Datamap || window.Datamaps;
+  const t = D && D.prototype && D.prototype[prop];
+  if (!t || typeof t !== 'object' || !t.arcs) throw new Error('keine Topologie in ' + file);
+  return t;
+}
+function fixWinding(geom) {
+  const polys = geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
+  for (const poly of polys) {
+    if (d3.geoArea({ type: 'Polygon', coordinates: poly }) > 2 * Math.PI) poly.forEach(r => r.reverse());
+  }
+}
+function topoDecode(topo) {
+  const tf = topo.transform;
+  const arcs = topo.arcs.map(arc => {
+    if (!tf) return arc.map(p => [p[0], p[1]]);
+    let x = 0, y = 0; const [sx, sy] = tf.scale, [tx, ty] = tf.translate;
+    return arc.map(p => { x += p[0]; y += p[1]; return [x * sx + tx, y * sy + ty]; });
+  });
+  const arcPts = i => i >= 0 ? arcs[i] : arcs[~i].slice().reverse();
+  const ring = idx => { const out = []; idx.forEach((i, k) => { const pts = arcPts(i); for (let j = k ? 1 : 0; j < pts.length; j++) out.push(pts[j]); }); return out; };
+  const key = topo.objects.countries ? 'countries' : Object.keys(topo.objects)[0];
+  const geoms = topo.objects[key].geometries || [];
+  const items = [];
+  geoms.forEach(g => {
+    let coords;
+    if (g.type === 'Polygon') coords = g.arcs.map(ring);
+    else if (g.type === 'MultiPolygon') coords = g.arcs.map(p => p.map(ring));
+    else return;
+    const arcSet = new Set();
+    const walk = a => Array.isArray(a) ? a.forEach(walk) : arcSet.add(a < 0 ? ~a : a);
+    walk(g.arcs);
+    items.push({ id: g.id, props: g.properties || {}, geom: { type: g.type, coordinates: coords }, arcSet });
+  });
+  return items;
+}
+function buildLayer(topo, kind) {
+  const items = topoDecode(topo);
+  const groups = new Map();
+  for (const it of items) {
+    let id, name;
+    const raw = String(it.id ?? ''), pn = String(it.props.name || '');
+    if (kind === 'world') {
+      const iso = C_BY[raw] ? raw : (/^\d+$/.test(raw) ? NUM2ISO[+raw] : null);
+      if (iso && C_BY[iso]) { id = iso; name = C_BY[iso].name; }
+      else if (iso && EXTRA_NAMES[iso]) { id = iso; name = EXTRA_NAMES[iso]; }
+      else if (iso) { id = iso; name = pn || iso; }
+      else if (EXTRA_NAMES[raw]) { id = raw; name = EXTRA_NAMES[raw]; }
+      else if (EXTRA_NAMES[pn] && /^[A-Za-z]/.test(pn)) { id = 'X_' + pn.replace(/[^A-Za-z]/g, ''); name = EXTRA_NAMES[pn]; }
+      else { id = raw && raw !== '-99' ? raw : 'X_' + pn.replace(/[^A-Za-z]/g, ''); name = pn || id; }
+      if (id === 'ATA') name = 'Antarktis';
+    } else {
+      let code = raw.split(/[.\-_]/).pop().toUpperCase();
+      if (!S_BY[code]) {
+        const s = STATES.find(s => s.name === pn || s.en === pn || (pn && (pn.includes(s.name) || pn.includes(s.en))));
+        code = s ? s.code : null;
+      }
+      if (!code) continue;
+      id = code; name = S_BY[code].name;
+    }
+    if (!id) continue;
+    if (!groups.has(id)) groups.set(id, { id, name, polys: [], arcs: new Set() });
+    const gr = groups.get(id);
+    if (it.geom.type === 'Polygon') gr.polys.push(it.geom.coordinates); else gr.polys.push(...it.geom.coordinates);
+    it.arcSet.forEach(a => gr.arcs.add(a));
+  }
+  const L = { kind, feats: [], by: new Map(), nb: new Map(), area: new Map() };
+  const owners = new Map();
+  for (const gr of groups.values()) {
+    const geom = gr.polys.length === 1 ? { type: 'Polygon', coordinates: gr.polys[0] } : { type: 'MultiPolygon', coordinates: gr.polys };
+    fixWinding(geom);
+    const f = { type: 'Feature', id: gr.id, properties: { name: gr.name }, geometry: geom, gid: gr.id, gname: gr.name };
+    L.feats.push(f); L.by.set(gr.id, f); L.area.set(gr.id, d3.geoArea(f));
+    gr.arcs.forEach(a => { if (!owners.has(a)) owners.set(a, new Set()); owners.get(a).add(gr.id); });
+  }
+  L.feats.forEach(f => L.nb.set(f.gid, new Set()));
+  owners.forEach(s => { const a = [...s]; for (const x of a) for (const y of a) if (x !== y) L.nb.get(x).add(y); });
+  return L;
+}
+const WORLD50 = 'https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json/+esm';
+async function loadGeo() {
+  GEO.loading = true;
+  if (window.d3) {
+    try {
+      const m = await Promise.race([import(WORLD50), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 25000))]);
+      const t = m.default || m;
+      GEO.world = buildLayer(t.objects ? t : { type: 'Topology', objects: m.objects, arcs: m.arcs, transform: m.transform }, 'world');
+      GEO.ok = GEO.world.feats.length > 100; GEO.hi = GEO.ok;
+    } catch (e) { console.warn('Weltkarte 50m', e); }
+    if (!GEO.ok) try { GEO.world = buildLayer(await grabTopo('datamaps.world.min.js', 'worldTopo'), 'world'); GEO.ok = GEO.world.feats.length > 50; } catch (e) { console.warn('Weltkarte', e); }
+    try { GEO.deu = buildLayer(await grabTopo('datamaps.deu.min.js', 'deuTopo'), 'deu'); GEO.de = GEO.deu.feats.length >= 10; } catch (e) { console.warn('Deutschlandkarte', e); }
+  }
+  GEO.loading = false;
+}
+// Hauptteil eines Landes (ohne weit entfernte Überseegebiete) – für Umrisse, Zentren, Ausschnitte
+function mainFeat(f) {
+  if (!f) return f;
+  if (f._main) return f._main;
+  const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+  if (polys.length === 1) return (f._main = f);
+  const info = polys.map(p => { const g = { type: 'Polygon', coordinates: p }; return { p, a: d3.geoArea(g), c: d3.geoCentroid(g) }; });
+  const big = info.reduce((x, y) => y.a > x.a ? y : x);
+  const R = Math.sqrt(big.a * 6371 * 6371 / Math.PI);
+  const lim = Math.max(900, 2.5 * R);
+  const keep = info.filter(i => i === big || (i.a > big.a * 0.0005 && haversine({ lat: i.c[1], lon: i.c[0] }, { lat: big.c[1], lon: big.c[0] }) <= lim)).map(i => i.p);
+  return (f._main = { type: 'Feature', id: f.id, gid: f.gid, gname: f.gname, properties: f.properties,
+    geometry: keep.length === 1 ? { type: 'Polygon', coordinates: keep[0] } : { type: 'MultiPolygon', coordinates: keep } });
+}
+function centerOf(reg, id) {
+  const L = reg === 'germany' ? GEO.deu : GEO.world, f = L && L.by.get(id);
+  if (!f) return null;
+  if (!f._cen) { const c = d3.geoCentroid(mainFeat(f)); f._cen = { lon: c[0], lat: c[1] }; }
+  return f._cen;
+}
+const featOf = (layer, id) => (layer === 'de' ? GEO.deu : GEO.world)?.by.get(id);
+const nameOf = (reg, id) => reg === 'germany' ? (S_BY[id]?.name || id) : (GEO.world?.by.get(id)?.gname || C_BY[id]?.name || id);
+const flagFor = id => C_BY[id] ? flagOf(C_BY[id].iso2) : '';
+function modeAvailable(mode, reg) {
+  if (mode === 'buzz' || mode === 'est') return true;
+  if (!GEO.ok) return false;
+  if (reg === 'germany' && (mode === 'out' || mode === 'route' || mode === 'hot')) return GEO.de;
+  return true;
+}
+
+// ================= Karte =================
+const EU_BOX = { type: 'MultiPoint', coordinates: [[-11, 36], [-10, 58], [-22, 65], [5, 71], [28, 71], [40, 62], [40, 46], [30, 35], [10, 35]] };
+let _worldFit = null;
+function makeProj(reg, w, h, fit, pad = 10) {
+  let p;
+  if (reg === 'world') p = d3.geoNaturalEarth1();
+  else if (reg === 'europe') p = d3.geoConicConformal().rotate([-12, 0]).parallels([40, 65]);
+  else p = d3.geoMercator();
+  let obj = fit;
+  if (!obj) {
+    if (reg === 'world') obj = _worldFit || (_worldFit = { type: 'FeatureCollection', features: GEO.world.feats.filter(f => f.gid !== 'ATA') });
+    else if (reg === 'europe') obj = EU_BOX;
+    else obj = GEO.de ? { type: 'FeatureCollection', features: GEO.deu.feats } : (GEO.world.by.get('DEU') || EU_BOX);
+  }
+  p.fitExtent([[pad, pad], [w - pad, h - pad]], obj);
+  return p;
+}
+function GeoMap(el, o) {
+  el.innerHTML = '';
+  const w = Math.max(200, el.clientWidth), h = Math.max(160, el.clientHeight);
+  const svg = d3.select(el).append('svg').attr('class', 'map' + (o.onTap ? ' sel' : '')).attr('viewBox', `0 0 ${w} ${h}`);
+  svg.append('rect').attr('class', 'sea').attr('width', w).attr('height', h);
+  const proj = makeProj(o.reg, w, h, o.fit, o.pad ?? 10);
+  let minK = 1, ext = [[0, 0], [w, h]];
+  if (o.cover && o.reg === 'world' && !o.fit) {
+    // Welt im Hochformat: auf Höhe einpassen, seitlich verschiebbar, rauszoomen zeigt alles
+    const pad = 10, obj = _worldFit, b0 = d3.geoPath(proj).bounds(obj);
+    const aspect = (b0[1][0] - b0[0][0]) / (b0[1][1] - b0[0][1]);
+    const H = h - 2 * pad, W = H * aspect;
+    if (W > w - 2 * pad) {
+      proj.fitExtent([[(w - W) / 2, pad], [(w + W) / 2, h - pad]], obj);
+      ext = [[(w - W) / 2 - pad, 0], [(w + W) / 2 + pad, h]];
+      minK = w / (W + 2 * pad);
+    }
+  }
+  const path = d3.geoPath(proj);
+  const root = svg.append('g');
+  if (o.reg === 'world' && !o.fit) root.append('path').datum({ type: 'Sphere' }).attr('class', 'sphere').attr('d', path);
+  const isDe = o.reg === 'germany' && GEO.de;
+  const euSet = new Set(COUNTRIES.filter(c => c.ct === 'E').map(c => c.iso3));
+  const wsel = root.append('g').selectAll('path').data(GEO.world.feats).join('path')
+    .attr('d', path)
+    .attr('class', d => 'c' + (isDe && d.gid === 'DEU' ? ' hide' : '') + ((isDe && d.gid !== 'DEU') || (o.reg === 'europe' && !euSet.has(d.gid) && d.gid !== 'TUR') ? ' ctx' : ''));
+  let dsel = null;
+  if (isDe) dsel = root.append('g').selectAll('path').data(GEO.deu.feats).join('path').attr('class', 'st').attr('d', path);
+  const layer = isDe ? dsel : wsel;
+  const base = new Map();
+  layer.each(function (d) { base.set(d.gid, this.getAttribute('class')); });
+  const over = root.append('g');
+  let k = 1;
+  const rescale = () => { over.selectAll('.mk').attr('transform', d => `translate(${d.x},${d.y}) scale(${1 / k})`); };
+  const maxK = o.maxK || (o.reg === 'world' ? 30 : o.reg === 'europe' ? 18 : 10);
+  const zoom = d3.zoom().scaleExtent([minK, maxK]).translateExtent(ext)
+    .on('zoom', e => { root.attr('transform', e.transform); k = e.transform.k; rescale(); });
+  svg.call(zoom).on('dblclick.zoom', null);
+  if (o.onPin) svg.on('click', ev => {
+    const [x, y] = d3.pointer(ev, root.node());
+    const ll = proj.invert([x, y]);
+    if (!ll || !isFinite(ll[0]) || Math.abs(ll[0]) > 180 || Math.abs(ll[1]) > 90) return;
+    o.onPin({ lon: ll[0], lat: ll[1] });
+  });
+  if (o.onTap) layer.on('click', (ev, d) => { ev.stopPropagation(); o.onTap(d.gid); });
+  if (o.hint !== false) d3.select(el).append('div').attr('class', 'zoomhint').text('Zoomen: zwei Finger');
+  const api = {
+    proj, path, svg, root, layer,
+    marker(ll, cls, label) {
+      const [x, y] = proj([ll.lon, ll.lat]);
+      const g = over.append('g').attr('class', 'mk ' + cls).datum({ x, y });
+      if (cls.includes('tgt')) { g.append('circle').attr('class', 'o').attr('r', 9); g.append('circle').attr('class', 'i').attr('r', 3); }
+      else g.append('circle').attr('r', 7);
+      if (label) g.append('text').attr('y', -13).attr('text-anchor', 'middle').text(label);
+      rescale(); return g;
+    },
+    clear(cls) { over.selectAll(cls ? '.mk.' + cls : '.mk').remove(); },
+    line(a, b, cls) {
+      over.insert('path', ':first-child').datum({ type: 'LineString', coordinates: [[a.lon, a.lat], [b.lon, b.lat]] }).attr('class', 'ln ' + cls).attr('d', path);
+    },
+    paint(fn) { layer.attr('class', d => base.get(d.gid) + ' ' + (fn(d.gid) || '')); },
+    ring(id) {
+      const f0 = layer.data().find(d => d.gid === id); if (!f0) return;
+      const f = mainFeat(f0), b = path.bounds(f), ww = b[1][0] - b[0][0], hh = b[1][1] - b[0][1];
+      if (ww * hh < 140) { const c = path.centroid(f); over.append('circle').attr('class', 'ring').attr('cx', c[0]).attr('cy', c[1]).attr('r', 14); }
+    },
+    focusFeature(id, grow = 3) {
+      const f0 = layer.data().find(d => d.gid === id); if (!f0) return;
+      const f = mainFeat(f0), b = path.bounds(f), cx = (b[0][0] + b[1][0]) / 2, cy = (b[0][1] + b[1][1]) / 2;
+      const bw = Math.max(40, (b[1][0] - b[0][0]) * grow), bh = Math.max(40, (b[1][1] - b[0][1]) * grow);
+      const kk = Math.max(minK, Math.min(maxK, 1 / Math.max(bw / w, bh / h)));
+      svg.call(zoom.transform, d3.zoomIdentity.translate(w / 2 - kk * cx, h / 2 - kk * cy).scale(kk));
+    },
+    focus(points, extraPad = 50) {
+      const xy = points.filter(Boolean).map(p => proj([p.lon, p.lat])).filter(p => p && isFinite(p[0]));
+      if (!xy.length) return;
+      const xs = xy.map(p => p[0]), ys = xy.map(p => p[1]);
+      const x0 = Math.min(...xs) - extraPad, x1 = Math.max(...xs) + extraPad, y0 = Math.min(...ys) - extraPad, y1 = Math.max(...ys) + extraPad;
+      const kk = Math.max(minK, Math.min(maxK, 0.9 / Math.max((x1 - x0) / w, (y1 - y0) / h)));
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      svg.transition().duration(700).call(zoom.transform, d3.zoomIdentity.translate(w / 2 - kk * cx, h / 2 - kk * cy).scale(kk));
+    }
+  };
+  return api;
+}
+function drawOutline(el, f0, durMs, rot = 0, mir = false) {
+  el.innerHTML = '';
+  const size = 300, f = mainFeat(f0);
+  const c = d3.geoCentroid(f);
+  const proj = d3.geoAzimuthalEqualArea().rotate([-c[0], -c[1]]).fitExtent([[14, 14], [size - 14, size - 14]], f);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${size} ${size}`);
+  const tf = (mir ? `translate(${size},0) scale(-1,1) ` : '') + (rot ? `rotate(${rot} ${size / 2} ${size / 2})` : '');
+  const p = svg.append('g').attr('transform', tf || null).append('path').attr('d', d3.geoPath(proj)(f));
+  if (durMs == null) { p.attr('class', 'fill'); return; }
+  const L = p.node().getTotalLength();
+  p.attr('stroke-dasharray', `${L} ${L}`).attr('stroke-dashoffset', L).style('transition', `stroke-dashoffset ${Math.round(durMs)}ms linear`);
+  requestAnimationFrame(() => requestAnimationFrame(() => p.attr('stroke-dashoffset', 0)));
+}
+
+// ================= Runden erzeugen (Host) =================
+const regCountries = reg => reg === 'europe' ? COUNTRIES.filter(c => c.ct === 'E') : COUNTRIES;
+function distractors(correct, pool, n, keyFn, sameFn) {
+  const k0 = keyFn(correct);
+  let cand = pool.filter(x => keyFn(x) !== k0 && (!sameFn || sameFn(x)));
+  if (cand.length < n) cand = pool.filter(x => keyFn(x) !== k0);
+  const out = [], seen = new Set([k0]);
+  for (const x of shuffle(cand)) { const k = keyFn(x); if (!seen.has(k)) { seen.add(k); out.push(x); } if (out.length >= n) break; }
+  return out;
+}
+function mkOpts(correctLabel, wrongLabels) {
+  const opts = shuffle([correctLabel, ...wrongLabels]);
+  return { opts, c: opts.indexOf(correctLabel) };
+}
+function fresh(list, keyFn, used) {
+  const f = list.filter(x => !used.has(keyFn(x)));
+  const x = pick(f.length ? f : list); used.add(keyFn(x)); return x;
+}
+function genPin(reg, used) {
+  let list;
+  if (reg === 'germany') list = [...DECITIES.map(c => ({ label: c.name, sub: 'Stadt in ' + S_BY[c.st].name, lat: c.lat, lon: c.lon })),
+    ...SPOTS.filter(s => s.tags.includes('d')).map(s => ({ label: s.name, sub: s.sub, lat: s.lat, lon: s.lon }))];
+  else {
+    const tag = reg === 'europe' ? 'e' : 'w';
+    list = [...regCountries(reg).map(c => ({ label: c.cap, sub: 'Hauptstadt ' + vonDat(c.name), lat: c.lat, lon: c.lon })),
+      ...SPOTS.filter(s => s.tags.includes(tag)).map(s => ({ label: s.name, sub: s.sub, lat: s.lat, lon: s.lon }))];
+  }
+  const t = fresh(list, x => 'p:' + x.label, used);
+  return { pub: { k: 'pin', reg, label: t.label, sub: t.sub, dur: DUR.pin }, sec: { lat: t.lat, lon: t.lon } };
+}
+function genBuzz(reg, used) {
+  const B = (type, text, extra, correct, wrong) => { const o = mkOpts(correct, wrong); return { pub: { k: 'buzz', reg, type, text, ...extra, opts: o.opts, dur: DUR.buzz }, sec: { c: o.c } }; };
+  const dirs = [['N', 'nördlicher'], ['S', 'südlicher'], ['W', 'westlicher'], ['O', 'östlicher']];
+  const pickPair = (list, dir, minD, maxD) => {
+    for (let i = 0; i < 200; i++) {
+      const a = pick(list), b = pick(list); if (a === b) continue;
+      const dv = dir === 'N' || dir === 'S' ? Math.abs(a.lat - b.lat) : Math.abs(a.lon - b.lon);
+      const other = dir === 'N' || dir === 'S' ? Math.abs(a.lon - b.lon) : Math.abs(a.lat - b.lat);
+      if (dv >= minD && dv <= maxD && other < maxD * 4) return [a, b];
+    }
+    return [list[0], list[1]];
+  };
+  const winner = (a, b, dir) => ({ N: a.lat > b.lat, S: a.lat < b.lat, O: a.lon > b.lon, W: a.lon < b.lon }[dir] ? a : b);
+  if (reg === 'germany') {
+    const types = ['st_cap', 'city_st', 'kfz', 'kfz', 'dir', 'city_st', 'river', 'mount', 'citypop'];
+    if (GEO.de) types.push('hl', 'hl', 'nb');
+    const type = pick(types);
+    const ex = extraBuzz(type, reg, used, B);
+    if (ex) return ex;
+    if (type === 'st_cap') {
+      const s = fresh(STATES.filter(s => !['BE', 'HH', 'HB'].includes(s.code)), s => 'sc:' + s.code, used);
+      const wrong = shuffle([...new Set(STATES.map(x => x.cap).concat(['Nürnberg', 'Köln', 'Frankfurt am Main', 'Leipzig', 'Rostock', 'Halle (Saale)', 'Lübeck', 'Kassel']))].filter(c => c !== s.cap)).slice(0, 3);
+      return B(type, `Was ist die Landeshauptstadt ${vonDat(s.name)}?`, {}, s.cap, wrong);
+    }
+    if (type === 'city_st') {
+      const c = fresh(DECITIES.filter(c => !['BE', 'HH', 'HB'].includes(c.st)), c => 'cs:' + c.name, used);
+      const st = S_BY[c.st];
+      return B(type, `In welchem Bundesland liegt ${c.name}?`, {}, st.name, distractors(st, STATES, 3, s => s.code).map(s => s.name));
+    }
+    if (type === 'kfz') {
+      const c = fresh(DECITIES.filter(c => c.kfz), c => 'kz:' + c.kfz, used);
+      return B(type, 'Zu welcher Stadt gehört dieses Kennzeichen?', { plate: c.kfz }, c.name, distractors(c, DECITIES.filter(x => x.kfz), 3, x => x.name).map(x => x.name));
+    }
+    if (type === 'hl') {
+      const s = fresh(STATES.filter(s => GEO.deu.by.has(s.code)), s => 'hl:' + s.code, used);
+      return B(type, 'Welches Bundesland ist markiert?', { hl: s.code }, s.name, distractors(s, STATES, 3, x => x.code).map(x => x.name));
+    }
+    const [dc, dw] = pick(dirs);
+    const [a, b] = pickPair(DECITIES, dc, 0.3, 2.5);
+    const wn = winner(a, b, dc);
+    const o = mkOpts(wn.name, [(wn === a ? b : a).name]);
+    return { pub: { k: 'buzz', reg, type: 'dir', text: `Welche Stadt liegt ${dw}?`, opts: o.opts, dur: DUR.buzz }, sec: { c: o.c } };
+  }
+  const pool = regCountries(reg);
+  const types = ['flag', 'flag', 'cap2c', 'c2cap', 'c2cap', 'dir', 'pop', 'area', 'river', 'mount'];
+  if (GEO.ok) types.push('hl', 'hl', 'nb');
+  const type = pick(types);
+  const ex = extraBuzz(type, reg, used, B);
+  if (ex) return ex;
+  const same = c => x => reg === 'europe' || x.ct === c.ct;
+  if (type === 'flag') {
+    const c = fresh(pool, c => 'fl:' + c.iso3, used);
+    return B(type, 'Zu welchem Land gehört diese Flagge?', { flag: flagOf(c.iso2) }, c.name, distractors(c, pool, 3, x => x.iso3, same(c)).map(x => x.name));
+  }
+  if (type === 'cap2c') {
+    const c = fresh(pool.filter(c => !c.name.startsWith(c.cap.split(/[- ]/)[0])), c => 'c2:' + c.iso3, used);
+    return B(type, `${c.cap} ist die Hauptstadt …`, {}, c.name, distractors(c, pool, 3, x => x.iso3, same(c)).map(x => x.name));
+  }
+  if (type === 'c2cap') {
+    const c = fresh(pool, c => 'cc:' + c.iso3, used);
+    return B(type, `Was ist die Hauptstadt ${vonDat(c.name)}?`, { flag: flagOf(c.iso2), small: 1 }, c.cap, distractors(c, pool, 3, x => x.cap, same(c)).map(x => x.cap));
+  }
+  if (type === 'hl') {
+    const ok = pool.filter(c => GEO.world.by.has(c.iso3) && (reg !== 'world' || GEO.world.area.get(c.iso3) > 4e-4));
+    const c = fresh(ok, c => 'hl:' + c.iso3, used);
+    return B(type, 'Welches Land ist markiert?', { hl: c.iso3 }, c.name, distractors(c, pool, 3, x => x.iso3, same(c)).map(x => x.name));
+  }
+  const [dc, dw] = pick(dirs);
+  const [a, b] = pickPair(pool, dc, reg === 'europe' ? 1 : 1.5, reg === 'europe' ? 6 : 12);
+  const wn = winner(a, b, dc);
+  const lab = c => `${flagOf(c.iso2)} ${c.cap}`;
+  const o = mkOpts(lab(wn), [lab(wn === a ? b : a)]);
+  return { pub: { k: 'buzz', reg, type: 'dir', text: `Welche Hauptstadt liegt ${dw}?`, opts: o.opts, dur: DUR.buzz }, sec: { c: o.c } };
+}
+function twist(oo = {}) {
+  const t = {};
+  if (oo.rot) t.rot = pick([90, 180, 270, 45, 135, 225, 315]);
+  if (oo.mir && (!oo.rot || Math.random() < 0.6)) t.mir = 1;
+  return t;
+}
+// Artikel für Ländernamen: an (Akkusativ) / von (Dativ)
+const ART = { 'Niederlande': ['die Niederlande', 'den Niederlanden'], 'Schweiz': ['die Schweiz', 'der Schweiz'], 'Türkei': ['die Türkei', 'der Türkei'],
+  'Ukraine': ['die Ukraine', 'der Ukraine'], 'Slowakei': ['die Slowakei', 'der Slowakei'], 'Mongolei': ['die Mongolei', 'der Mongolei'], 'USA': ['die USA', 'den USA'],
+  'Vereinigtes Königreich': ['das Vereinigte Königreich', 'dem Vereinigten Königreich'], 'Vereinigte Arabische Emirate': ['die Vereinigten Arabischen Emirate', 'den Vereinigten Arabischen Emiraten'],
+  'Dominikanische Republik': ['die Dominikanische Republik', 'der Dominikanischen Republik'], 'DR Kongo': ['die DR Kongo', 'der DR Kongo'], 'Republik Kongo': ['die Republik Kongo', 'der Republik Kongo'],
+  'Zentralafrikanische Republik': ['die Zentralafrikanische Republik', 'der Zentralafrikanischen Republik'], 'Elfenbeinküste': ['die Elfenbeinküste', 'der Elfenbeinküste'],
+  'Philippinen': ['die Philippinen', 'den Philippinen'], 'Saarland': ['das Saarland', 'dem Saarland'], 'Vatikanstadt': ['die Vatikanstadt', 'der Vatikanstadt'] };
+const anAkk = n => 'an ' + (ART[n] ? ART[n][0] : n);
+const vonDat = n => ART[n] ? (ART[n][1].startsWith('dem ') ? 'vom ' + ART[n][1].slice(4) : 'von ' + ART[n][1]) : 'von ' + n;
+// Zusätzliche Fragetypen: Einwohner, Fläche, Flüsse, Berge, Nachbarn
+function extraBuzz(type, reg, used, B) {
+  const de = reg === 'germany', tag = de ? 'd' : reg === 'europe' ? 'e' : 'w';
+  const cmp = (list, val, minR, maxR, text, lab, fmt, key) => {
+    for (let i = 0; i < 300; i++) {
+      const a = pick(list), b = pick(list); if (a === b) continue;
+      const r = Math.max(val(a), val(b)) / Math.min(val(a), val(b));
+      if (r < minR || r > maxR) continue;
+      const k = key + ':' + [lab(a), lab(b)].sort().join('|'); if (used.has(k)) continue; used.add(k);
+      const win = val(a) > val(b) ? a : b, lose = win === a ? b : a;
+      const o = mkOpts(lab(win), [lab(lose)]);
+      return { pub: { k: 'buzz', reg, type: key, text, opts: o.opts, dur: DUR.buzz }, sec: { c: o.c, info: `${lab(win)}: ${fmt(val(win))} · ${lab(lose)}: ${fmt(val(lose))}` } };
+    }
+    return null;
+  };
+  const mio = v => (v >= 1 ? v.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Mio.' : Math.round(v * 1000).toLocaleString('de-DE') + ' Tsd.') + ' Einw.';
+  const qkm = v => Math.round(v * 1000).toLocaleString('de-DE') + ' km²';
+  const cl = c => `${flagOf(c.iso2)} ${c.name}`;
+  const pool = regCountries(reg).filter(c => c.pop && c.area > 0.1);
+  if (type === 'pop' && !de) return cmp(pool, c => c.pop, 1.4, 4, 'Welches Land hat mehr Einwohner?', cl, mio, 'pop');
+  if (type === 'area' && !de) return cmp(pool, c => c.area, 1.3, 4, 'Welches Land ist größer (Fläche)?', cl, qkm, 'area');
+  if (type === 'citypop' && de) return cmp(DECITIES.filter(c => c.pop), c => c.pop, 1.25, 3, 'Welche Stadt hat mehr Einwohner?', c => c.name, v => fmtN(v * 1000) + ' Einw.', 'cpop');
+  if (type === 'river') {
+    const list = RIVERS.filter(r => r.tags.includes(tag));
+    const r = fresh(list, r => 'rv:' + r.city, used);
+    const others = [...new Set(RIVERS.filter(x => x.tags.includes(de ? 'd' : 'e') || x.tags.includes(tag)).map(x => x.river))].filter(x => x !== r.river);
+    return B('river', `Welcher Fluss fließt durch ${r.city}?`, {}, r.river, shuffle(others).slice(0, 3));
+  }
+  if (type === 'mount') {
+    const list = MOUNTS.filter(m => m.tags.includes(tag) && !m.noLoc);
+    const m = fresh(list, m => 'mt:' + m.name, used);
+    if (de) return B('mount', `In welchem Bundesland liegt der Berg „${m.name}“?`, {}, S_BY[m.loc].name, distractors(S_BY[m.loc], STATES, 3, s => s.code).map(s => s.name));
+    const c = C_BY[m.loc];
+    return B('mount', `In welchem Land liegt der Berg „${m.name}“?`, {}, c.name, distractors(c, regCountries(reg), 3, x => x.iso3, x => reg === 'europe' || x.ct === c.ct).map(x => x.name));
+  }
+  if (type === 'nb') {
+    const G = routeGraph(reg);
+    const named = id => de ? !!S_BY[id] : !!C_BY[id];
+    const nmOf = id => de ? S_BY[id].name : C_BY[id].name;
+    const cand = shuffle(G.nodes.filter(id => named(id) && (G.nb.get(id) || []).filter(named).length >= 3));
+    for (const x of cand) {
+      if (used.has('nb:' + x)) continue;
+      const nbs = G.nb.get(x).filter(named);
+      const second = new Set(); nbs.forEach(y => (G.nb.get(y) || []).forEach(z => { if (z !== x && !nbs.includes(z) && named(z)) second.add(z); }));
+      if (!second.size) continue;
+      used.add('nb:' + x);
+      return B('nb', `Welches ${de ? 'Bundesland' : 'Land'} grenzt NICHT ${anAkk(nmOf(x))}?`, {}, nmOf(pick([...second])), shuffle(nbs).slice(0, 3).map(nmOf));
+    }
+  }
+  return null;
+}
+function genOut(reg, used, oo) {
+  if (reg === 'germany') {
+    const s = fresh(STATES.filter(s => GEO.deu.by.has(s.code)), s => 'o:' + s.code, used);
+    const o = mkOpts(s.name, distractors(s, STATES, 5, x => x.code).map(x => x.name));
+    return { pub: { k: 'out', reg, layer: 'de', fid: s.code, opts: o.opts, dur: DUR.out, ...twist(oo) }, sec: { c: o.c } };
+  }
+  const pool = regCountries(reg).filter(c => GEO.world.by.has(c.iso3) && GEO.world.area.get(c.iso3) > (reg === 'world' ? 3e-4 : 2e-5));
+  const c = fresh(pool, c => 'o:' + c.iso3, used);
+  const o = mkOpts(c.name, distractors(c, regCountries(reg), 5, x => x.iso3, x => reg === 'europe' || x.ct === c.ct).map(x => x.name));
+  return { pub: { k: 'out', reg, layer: 'w', fid: c.iso3, opts: o.opts, dur: DUR.out, ...twist(oo) }, sec: { c: o.c } };
+}
+const _graphs = {};
+function routeGraph(reg) {
+  if (_graphs[reg]) return _graphs[reg];
+  const L = reg === 'germany' ? GEO.deu : GEO.world;
+  let nodes;
+  if (reg === 'germany') nodes = L.feats.map(f => f.gid);
+  else if (reg === 'europe') nodes = L.feats.map(f => f.gid).filter(id => C_BY[id] && C_BY[id].ct === 'E');
+  else nodes = L.feats.map(f => f.gid).filter(id => id !== 'ATA');
+  const set = new Set(nodes);
+  const nb = new Map(nodes.map(id => [id, [...(L.nb.get(id) || [])].filter(x => set.has(x))]));
+  return (_graphs[reg] = { nodes, set, nb });
+}
+function bfs(G, a, allowed) {
+  const prev = new Map([[a, null]]), q = [a];
+  while (q.length) {
+    const x = q.shift();
+    for (const y of G.nb.get(x) || []) if (!prev.has(y) && (!allowed || allowed.has(y))) { prev.set(y, x); q.push(y); }
+  }
+  return prev;
+}
+function pathTo(prev, b) { if (!prev.has(b)) return null; const p = []; for (let x = b; x != null; x = prev.get(x)) p.unshift(x); return p; }
+const kmBetween = (reg, x, y) => { const a = centerOf(reg, x), b = centerOf(reg, y); return a && b ? haversine(a, b) : 500; };
+// kürzester Weg (Dijkstra) – nach Länderzahl oder nach Kilometern
+function shortest(reg, G, s, t, allowed, byKm) {
+  const dist = new Map([[s, 0]]), prev = new Map([[s, null]]), done = new Set();
+  while (true) {
+    let x = null, dx = Infinity;
+    for (const [k, v] of dist) if (!done.has(k) && v < dx) { dx = v; x = k; }
+    if (x == null) return null;
+    if (x === t) break;
+    done.add(x);
+    for (const y of G.nb.get(x) || []) {
+      if (allowed && !allowed.has(y)) continue;
+      const nd = dx + (byKm ? kmBetween(reg, x, y) : 1 + kmBetween(reg, x, y) * 1e-6);
+      if (nd < (dist.has(y) ? dist.get(y) : Infinity)) { dist.set(y, nd); prev.set(y, x); }
+    }
+  }
+  return pathTo(prev, t);
+}
+const pathKm = (reg, p) => p.slice(1).reduce((s, y, i) => s + kmBetween(reg, p[i], y), 0);
+// Bewertet eine Auswahl: verbunden? Länge? km?
+function routeEval(q, ids) {
+  const G = routeGraph(q.reg);
+  const allowed = new Set([...ids, q.a, q.b]);
+  if (q.via) allowed.add(q.via);
+  if (q.block) allowed.delete(q.block);
+  const p1 = shortest(q.reg, G, q.a, q.via || q.b, allowed, q.km);
+  const p2 = q.via ? shortest(q.reg, G, q.via, q.b, allowed, q.km) : [q.b];
+  if (!p1 || !p2) return { ok: false, n: ids.length };
+  const path = q.via ? p1.concat(p2.slice(1)) : p1;
+  return { ok: true, n: ids.length, path, km: Math.round(pathKm(q.reg, path)) };
+}
+function routeOK(q, ids) { return routeEval(q, ids).ok; }
+function genRoute(reg, used, ro = {}) {
+  const G = routeGraph(reg);
+  const [lo, hi] = reg === 'germany' ? [2, 4] : [3, 6];
+  for (let tries = 0; tries < 300; tries++) {
+    const a = pick(G.nodes);
+    if (!(G.nb.get(a) || []).length) continue;
+    const prev = bfs(G, a);
+    const cands = [...prev.keys()].filter(b => { const p = pathTo(prev, b); return p && p.length - 1 >= lo && p.length - 1 <= hi; });
+    if (!cands.length) continue;
+    const b = pick(cands), key = 'r:' + [a, b].sort().join('-');
+    if (used.has(key) && tries < 200) continue;
+    let block = null, via = null;
+    const all = new Set(G.nodes);
+    if (ro.block) {
+      const mid = pathTo(prev, b).slice(1, -1).filter(x => x !== a && x !== b);
+      const opts = shuffle(mid).filter(x => { const al = new Set(all); al.delete(x); const p = pathTo(bfs(G, a, al), b); return p && p.length - 1 <= hi + 3; });
+      if (!opts.length) continue;
+      block = opts[0]; all.delete(block);
+    }
+    if (ro.via) {
+      const da = bfs(G, a, all), db = bfs(G, b, all);
+      const dist = (pv, x) => { const p = pathTo(pv, x); return p ? p.length - 1 : Infinity; };
+      const d = dist(da, b);
+      const cv = [...all].filter(x => x !== a && x !== b && x !== block && (G.nb.get(x) || []).length && da.has(x) && db.has(x))
+        .filter(x => { const s = dist(da, x) + dist(db, x); return s >= d + 1 && s <= d + 3; });
+      if (!cv.length) continue;
+      via = pick(cv);
+    }
+    used.add(key);
+    const q = { k: 'route', reg, a, b, dur: routeDur(reg) + (ro.fog ? 15000 : 0) + (ro.via ? 10000 : 0) };
+    if (block) q.block = block;
+    if (via) q.via = via;
+    if (ro.fog) q.fog = 1;
+    if (ro.km) q.km = 1;
+    const p1 = shortest(reg, G, a, via || b, all, !!ro.km), p2 = via ? shortest(reg, G, via, b, all, !!ro.km) : [b];
+    const full = via ? p1.concat(p2.slice(1)) : p1;
+    const best = [...new Set(full.slice(1, -1))].filter(x => x !== via && x !== a && x !== b);
+    return { pub: q, sec: { best, opt: best.length, optKm: Math.round(pathKm(reg, full)) } };
+  }
+  return null;
+}
+// ---- Heiß oder Kalt ----
+const hide = id => btoa(unescape(encodeURIComponent(String(id).split('').reverse().join('') + '|geo')));
+const unhide = s => { try { return decodeURIComponent(escape(atob(s))).split('|')[0].split('').reverse().join(''); } catch (e) { return ''; } };
+function hotPool(reg) {
+  if (reg === 'germany') return STATES.map(s => s.code).filter(c => GEO.deu.by.has(c));
+  return regCountries(reg).filter(c => GEO.world.by.has(c.iso3) && GEO.world.area.get(c.iso3) > (reg === 'world' ? 2e-4 : 1e-5)).map(c => c.iso3);
+}
+function genHot(reg, used) {
+  const id = fresh(hotPool(reg), x => 'h:' + x, used);
+  return { pub: { k: 'hot', reg, s: hide(id), dur: hotDur(reg) }, sec: { id } };
+}
+const hotLevels = { world: [500, 1500, 3000, 6000], europe: [200, 500, 1000, 2000], germany: [60, 120, 220, 350] };
+// ---- Schätz-Duell ----
+function genEst(reg, used) {
+  const de = reg === 'germany', tag = de ? 'd' : reg === 'europe' ? 'e' : 'w';
+  const types = de ? ['dist', 'dist', 'cpop', 'height'] : ['dist', 'dist', 'pop', 'area', 'height'];
+  const type = pick(types);
+  const E = (text, v, unit, lo, hi, log, info) => ({ pub: { k: 'est', reg, type, text, unit, lo, hi, log: log ? 1 : 0, dur: DUR.est }, sec: { v, info } });
+  if (type === 'dist') {
+    const list = de ? DECITIES : regCountries(reg).map(c => ({ name: c.cap, lat: c.lat, lon: c.lon }));
+    for (let i = 0; i < 200; i++) {
+      const a = pick(list), b = pick(list); if (a === b) continue;
+      const km = haversine(a, b);
+      if (km < (de ? 120 : reg === 'europe' ? 400 : 1500)) continue;
+      const k = 'ed:' + [a.name, b.name].sort().join('|'); if (used.has(k)) continue; used.add(k);
+      const hi = de ? 900 : reg === 'europe' ? 5000 : 20000;
+      return E(`Wie weit ist es (Luftlinie) von ${a.name} nach ${b.name}?`, Math.round(km), 'km', 0, hi, false, `${a.name} – ${b.name}`);
+    }
+  }
+  if (type === 'pop') { const c = fresh(regCountries(reg).filter(c => c.pop), c => 'ep:' + c.iso3, used); return E(`Wie viele Einwohner hat ${c.name}?`, c.pop, 'Mio.', reg === 'europe' ? 0.02 : 0.05, reg === 'europe' ? 200 : 1500, true, `${flagOf(c.iso2)} ${c.name}`); }
+  if (type === 'area') { const c = fresh(regCountries(reg).filter(c => c.area > 0.1), c => 'ea:' + c.iso3, used); return E(`Wie groß ist ${c.name}?`, Math.round(c.area * 1000), 'km²', reg === 'europe' ? 100 : 1000, reg === 'europe' ? 20000000 : 20000000, true, `${flagOf(c.iso2)} ${c.name}`); }
+  if (type === 'cpop') { const c = fresh(DECITIES.filter(c => c.pop), c => 'ec:' + c.name, used); return E(`Wie viele Einwohner hat ${c.name}?`, c.pop * 1000, 'Einw.', 50000, 4000000, true, c.name); }
+  const m = fresh(MOUNTS.filter(m => m.h && (m.tags.includes(tag) || (tag === 'e' && m.tags.includes('w') && C_BY[m.loc] && C_BY[m.loc].ct === 'E'))), m => 'eh:' + m.name, used);
+  const where = de ? S_BY[m.loc]?.name : (m.noLoc ? 'Himalaya' : C_BY[m.loc]?.name);
+  return E(`Wie hoch ist der Berg „${m.name}“${where ? ` (${where})` : ''}?`, m.h, 'm', 0, de ? 3000 : reg === 'europe' ? 6000 : 9000, false, m.name);
+}
+const estToPos = (q, v) => q.log ? Math.log(v / q.lo) / Math.log(q.hi / q.lo) : (v - q.lo) / (q.hi - q.lo);
+const posToEst = (q, p) => { const v = q.log ? q.lo * Math.pow(q.hi / q.lo, p) : q.lo + (q.hi - q.lo) * p; return niceRound(v); };
+function niceRound(v) { if (v >= 100) { const m = Math.pow(10, Math.floor(Math.log10(v)) - 2); return Math.round(v / m) * m; } return v >= 10 ? Math.round(v * 10) / 10 : Math.round(v * 100) / 100; }
+const fmtEst = (q, v) => (q.unit === 'Mio.' ? v.toLocaleString('de-DE', { maximumFractionDigits: v < 1 ? 2 : 1 }) : fmtN(v)) + ' ' + q.unit;
+// ---- Wo bin ich? ----
+function genWhere(reg, used) {
+  const tag = reg === 'germany' ? 'd' : reg === 'europe' ? 'e' : 'w';
+  const w = fresh(WHERE.filter(x => x.tags.includes(tag)), x => 'w:' + x.name, used);
+  return { pub: { k: 'where', reg, wiki: w.wiki, clues: w.clues, dur: DUR.where }, sec: { lat: w.lat, lon: w.lon, name: w.name } };
+}
+const pinPts = (km, reg) => km <= PIN_FULL[reg] ? 1000 : Math.round(1000 * Math.exp(-km / PIN_SCALE[reg]));
+// Foto von Wikipedia (nur außerhalb von Claude erreichbar)
+const _photo = new Map();
+function wikiPhoto(title) {
+  if (_photo.has(title)) return _photo.get(title);
+  const p = (async () => {
+    const r = await Promise.race([fetch('https://de.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title.replace(/ /g, '_'))), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 8000))]);
+    if (!r.ok) throw new Error('http ' + r.status);
+    const j = await r.json();
+    const th = j.thumbnail && j.thumbnail.source, orig = j.originalimage && j.originalimage.source;
+    if (!th && !orig) throw new Error('kein Bild');
+    return { big: th ? th.replace(/\/(\d+)px-/, '/1000px-') : orig, small: th || orig, page: j.content_urls && j.content_urls.desktop && j.content_urls.desktop.page };
+  })();
+  p.catch(() => { });
+  _photo.set(title, p);
+  return p;
+}
+function genRound(kind, reg, used, cfg = {}) {
+  if (kind === 'hot') return genHot(reg, used);
+  if (kind === 'est') return genEst(reg, used);
+  if (kind === 'where') return genWhere(reg, used);
+  if (kind === 'pin') return genPin(reg, used);
+  if (kind === 'out') return genOut(reg, used, cfg.oo);
+  if (kind === 'route') return genRoute(reg, used, cfg.ro) || genRoute(reg, used, {}) || genBuzz(reg, used);
+  return genBuzz(reg, used);
+}
+function sanitizeAns(q, v) {
+  if (!v || typeof v !== 'object') return null;
+  if (q.k === 'hot') { const n = v.n | 0; return n >= 1 && n <= 300 ? { n } : null; }
+  if (q.k === 'est') { const x = +v.x; return isFinite(x) && x >= 0 ? { x } : null; }
+  if (q.k === 'pin' || q.k === 'where') { const lat = +v.lat, lon = +v.lon; return isFinite(lat) && isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null; }
+  if (q.k === 'buzz' || q.k === 'out') { const i = v.i | 0; return i >= 0 && i < q.opts.length ? { i } : null; }
+  if (q.k === 'route') { if (!Array.isArray(v.ids)) return null; const G = routeGraph(q.reg); return { ids: [...new Set(v.ids.map(String))].filter(x => G.set.has(x) && ![q.a, q.b, q.via, q.block].includes(x)).slice(0, 60) }; }
+  return null;
+}
+function scoreRound(q, sec, ans) {
+  const pts = [0, 0];
+  if (q.k === 'pin') {
+    const res = { lat: sec.lat, lon: sec.lon, ans: [null, null] };
+    ans.forEach((a, p) => {
+      if (!a) return;
+      const km = haversine(sec, a.v);
+      pts[p] = km <= PIN_FULL[q.reg] ? 1000 : Math.round(1000 * Math.exp(-km / PIN_SCALE[q.reg]));
+      res.ans[p] = { lat: +a.v.lat.toFixed(4), lon: +a.v.lon.toFixed(4), km: Math.round(km), pts: pts[p], t: a.t };
+    });
+    return { res, pts };
+  }
+  if (q.k === 'where') {
+    const res = { lat: sec.lat, lon: sec.lon, name: sec.name, ans: [null, null] };
+    ans.forEach((a, p) => {
+      if (!a) return;
+      const km = haversine(sec, a.v), st = Math.min(2, Math.floor(a.t / WHERE_STAGE));
+      pts[p] = Math.round(pinPts(km, q.reg) * WHERE_MULT[st]);
+      res.ans[p] = { lat: +a.v.lat.toFixed(4), lon: +a.v.lon.toFixed(4), km: Math.round(km), st, pts: pts[p], t: a.t };
+    });
+    return { res, pts };
+  }
+  if (q.k === 'hot') {
+    const res = { id: sec.id, ans: [null, null], win: -1 };
+    const found = [0, 1].filter(p => ans[p]).sort((x, y) => ans[x].t - ans[y].t);
+    if (found.length) res.win = found[0];
+    found.forEach((p, i) => { pts[p] = Math.max(200, 1000 - 80 * (ans[p].v.n - 1)) + (i === 0 ? 300 : 0); res.ans[p] = { n: ans[p].v.n, t: ans[p].t, pts: pts[p] }; });
+    return { res, pts };
+  }
+  if (q.k === 'est') {
+    const res = { v: sec.v, info: sec.info, ans: [null, null], win: -1 };
+    const err = a => Math.abs(Math.log(Math.max(a.v.x, 1e-6) / Math.max(sec.v, 1e-6)));
+    ans.forEach((a, p) => { if (!a) return; pts[p] = Math.round(1000 * Math.max(0, 1 - err(a) / Math.log(2.5))); res.ans[p] = { x: a.v.x, pts: 0, t: a.t }; });
+    const got = [0, 1].filter(p => ans[p]).sort((x, y) => err(ans[x]) - err(ans[y]));
+    if (got.length && (got.length === 1 || err(ans[got[0]]) < err(ans[got[1]]))) { res.win = got[0]; pts[got[0]] += 200; }
+    ans.forEach((a, p) => { if (a) res.ans[p].pts = pts[p]; });
+    return { res, pts };
+  }
+  if (q.k === 'buzz') {
+    const res = { c: sec.c, ans: [null, null], win: -1, info: sec.info };
+    const corr = [0, 1].filter(p => ans[p] && ans[p].v.i === sec.c).sort((x, y) => ans[x].t - ans[y].t);
+    corr.forEach((p, idx) => { pts[p] = idx === 0 ? 500 : 150; });
+    if (corr.length) res.win = corr[0];
+    ans.forEach((a, p) => { if (a && a.v.i !== sec.c) pts[p] = -100; if (a) res.ans[p] = { i: a.v.i, t: a.t, pts: pts[p] }; });
+    return { res, pts };
+  }
+  if (q.k === 'out') {
+    const res = { c: sec.c, ans: [null, null] };
+    ans.forEach((a, p) => {
+      if (!a) return;
+      pts[p] = a.v.i === sec.c ? Math.max(100, Math.round(1000 * (1 - a.t / q.dur))) : -250;
+      res.ans[p] = { i: a.v.i, t: a.t, pts: pts[p] };
+    });
+    return { res, pts };
+  }
+  if (q.k === 'route') {
+    const res = { best: sec.best, opt: sec.opt, optKm: sec.optKm, ans: [null, null] };
+    const ev = ans.map(a => a ? routeEval(q, a.v.ids) : null);
+    const valid = [0, 1].filter(p => ev[p] && ev[p].ok);
+    const first = valid.slice().sort((x, y) => ans[x].t - ans[y].t)[0];
+    ans.forEach((a, p) => {
+      if (!a) return;
+      const e = ev[p], ok = e.ok, n = a.v.ids.length;
+      if (ok) {
+        let eff;
+        if (q.km) {
+          const used = new Set(e.path), extra = a.v.ids.filter(x => !used.has(x)).length;
+          eff = Math.max(0, Math.round(400 * Math.max(0, Math.min(1, 1 - 2.5 * (e.km / Math.max(1, sec.optKm) - 1)))) - 100 * extra);
+        } else eff = Math.max(0, 400 - 150 * (n - sec.opt));
+        pts[p] = 400 + eff + (p === first ? 200 : 0);
+      }
+      res.ans[p] = { ids: a.v.ids, n, ok, t: a.t, pts: pts[p], first: p === first, km: ok ? e.km : null };
+    });
+    return { res, pts };
+  }
+  return { res: {}, pts };
+}
+function botAnswer(q, sec, lvl) {
+  const acc = [0.5, 0.7, 0.88][lvl];
+  const r = Math.random();
+  const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+  if (q.k === 'where') {
+    const st = Math.min(2, Math.floor(Math.random() * (3 - lvl * 0.7)));
+    const err = PIN_SCALE[q.reg] * [1, 0.45, 0.18][lvl] * (1 - st * 0.25) * -Math.log(1 - Math.random() * 0.98);
+    return { v: destPoint(sec.lat, sec.lon, err, Math.random() * 360), t: st * WHERE_STAGE + 3000 + Math.random() * 7000 };
+  }
+  if (q.k === 'hot') { if (r > 0.92) return null; const n = 2 + rnd([9, 6, 4][lvl]); return { v: { n }, t: Math.min(q.dur - 1500, n * [6000, 4500, 3500][lvl] + Math.random() * 4000) }; }
+  if (q.k === 'est') return { v: { x: niceRound(sec.v * Math.exp(gauss() * [0.7, 0.42, 0.22][lvl])) }, t: 5000 + Math.random() * 10000 };
+  if (q.k === 'pin') {
+    const err = PIN_SCALE[q.reg] * [1.1, 0.5, 0.2][lvl] * -Math.log(1 - Math.random() * 0.98);
+    return { v: destPoint(sec.lat, sec.lon, err, Math.random() * 360), t: 5000 + Math.random() * 14000 };
+  }
+  if (q.k === 'buzz' || q.k === 'out') {
+    const ok = r < acc;
+    const i = ok ? sec.c : pick(q.opts.map((_, i) => i).filter(i => i !== sec.c));
+    const base = q.k === 'buzz' ? [4500, 3200, 2000][lvl] : [9000, 6500, 4200][lvl];
+    return { v: { i }, t: Math.min(q.dur - 800, base + Math.random() * 3500) };
+  }
+  if (q.k === 'route') {
+    const ids = sec.best.slice();
+    if (r > acc) { const G = routeGraph(q.reg); const extra = (G.nb.get(pick([q.a, ...ids])) || []).filter(x => ![q.a, q.b, q.via, q.block].includes(x) && !ids.includes(x)); if (extra.length) ids.push(pick(extra)); }
+    return { v: { ids }, t: Math.min(q.dur - 2000, [50000, 34000, 20000][lvl] * (0.6 + 0.6 * Math.random())) };
+  }
+}
+
+// ================= Engine (läuft beim Host) =================
+class Engine {
+  constructor(code, hostName, publish, bot) {
+    this.publish = publish; this.bot = bot;
+    this.G = { v: 1, code, phase: 'lobby', cfg: { mode: 'pin', reg: 'europe', rounds: 10, ro: { fog: 0, block: 0, via: 0, km: 0 }, oo: { rot: 0, mir: 0 } }, names: [hostName, bot ? '🤖 Bot' : ''],
+      score: [0, 0], hp: null, rn: 0, total: 0, rid: '', q: null, res: null, kind: null, done: [false, false], ready: [false, false], win: null, guest: bot ? 'bot' : null, nextIn: 0, seq: 0 };
+    this.timers = {};
+  }
+  clear(name) { if (name) { clearTimeout(this.timers[name]); delete this.timers[name]; } else { Object.values(this.timers).forEach(clearTimeout); this.timers = {}; } }
+  pub() { this.G.seq++; this.publish(this.G); }
+  setCfg(patch) { if (this.G.phase !== 'lobby' && this.G.phase !== 'over') return; Object.assign(this.G.cfg, patch); this.pub(); }
+  toLobby() { this.clear(); Object.assign(this.G, { phase: 'lobby', rid: '', q: null, res: null, win: null }); this.pub(); }
+  start() {
+    this.clear();
+    const c = this.G.cfg;
+    this.used = new Set();
+    Object.assign(this.G, { score: [0, 0], hp: c.mode === 'pin' ? [HP0, HP0] : null, rn: 0, total: c.mode === 'pin' ? 0 : c.rounds, win: null, res: null });
+    this.next();
+  }
+  isOver() {
+    const G = this.G;
+    if (G.cfg.mode === 'pin') return G.hp[0] <= 0 || G.hp[1] <= 0 || G.rn >= 20;
+    return G.rn >= G.total;
+  }
+  next() {
+    const G = this.G; this.clear();
+    if (G.rn > 0 && this.isOver()) {
+      const a = G.hp ? G.hp : G.score;
+      G.win = a[0] > a[1] ? 0 : a[1] > a[0] ? 1 : -1;
+      G.phase = 'over'; G.q = null; G.res = null; this.pub(); return;
+    }
+    G.rn++;
+    let kind = G.cfg.mode === 'mix' ? MIX_SEQ[(G.rn - 1) % MIX_SEQ.length] : G.cfg.mode;
+    if (!modeAvailable(kind, G.cfg.reg)) kind = 'buzz';
+    const r = genRound(kind, G.cfg.reg, this.used, G.cfg);
+    this.sec = r.sec; this.ans = [null, null];
+    Object.assign(G, { phase: 'round', kind: r.pub.k, q: r.pub, res: null, done: [false, false], ready: [false, false], rid: G.code + '-' + G.rn + '-' + Math.random().toString(36).slice(2, 6) });
+    this.timers.round = setTimeout(() => this.resolve(), r.pub.dur + 1800);
+    if (this.bot) { const b = botAnswer(r.pub, r.sec, this.bot.lvl); const rid = G.rid; if (b) this.timers.bot = setTimeout(() => this.submit(1, rid, { v: b.v, t: Math.round(b.t) }), b.t); }
+    this.pub();
+  }
+  submit(p, rid, a) {
+    const G = this.G;
+    if (G.phase !== 'round' || rid !== G.rid || this.ans[p]) return;
+    const v = sanitizeAns(G.q, a && a.v);
+    if (!v) return;
+    const t = Math.max(0, Math.min(G.q.dur + 1000, +a.t || 0));
+    this.ans[p] = { v, t };
+    G.done[p] = true;
+    if (this.ans[0] && this.ans[1]) { this.resolve(); return; }
+    if (G.q.k === 'buzz' && v.i === this.sec.c && !this.timers.grace) this.timers.grace = setTimeout(() => this.resolve(), 900);
+    this.pub();
+  }
+  resolve() {
+    const G = this.G;
+    if (G.phase !== 'round') return;
+    this.clear();
+    const { res, pts } = scoreRound(G.q, this.sec, this.ans);
+    res.pts = pts;
+    if (G.hp) {
+      const mult = 1 + Math.max(0, G.rn - 3) * 0.5, diff = pts[0] - pts[1];
+      if (diff !== 0) { const to = diff > 0 ? 1 : 0, amt = Math.round(Math.abs(diff) * mult); G.hp[to] = Math.max(0, G.hp[to] - amt); res.dmg = { to, amt, mult }; }
+    } else { G.score[0] += pts[0]; G.score[1] += pts[1]; }
+    G.res = res; G.phase = 'reveal'; G.ready = [false, !!this.bot];
+    G.last = this.isOver();
+    G.nextIn = G.q.k === 'pin' || G.q.k === 'route' ? 14000 : 8000;
+    this.timers.next = setTimeout(() => this.next(), G.nextIn);
+    this.pub();
+  }
+  ready(p, rid) {
+    const G = this.G;
+    if (G.phase !== 'reveal' || rid !== G.rid || G.ready[p]) return;
+    G.ready[p] = true;
+    if (G.ready[0] && G.ready[1]) this.next(); else this.pub();
+  }
+  guestGone() { if (this.G.phase === 'lobby') { this.G.guest = null; this.G.names[1] = ''; this.pub(); } }
+  stop() { this.clear(); }
+}
+
+// ================= App / Netz =================
+const App = {
+  name: cleanName(LS.get('geo.name', '')) || '', scr: 'home', role: null, code: null, room: null, myPeer: null,
+  eng: null, G: null, key: '', local: null, peers: [], hostSeen: false, oppGone: false, botLvl: +LS.get('geo.bot', '1'),
+  emoN: 0, lastEmo: {}, joinT: 0, full: false, myPres: {}
+};
+const me = () => App.role === 'g' ? 1 : 0;
+const opp = () => 1 - me();
+function setPresence(patch) {
+  Object.assign(App.myPres, patch);
+  if (App.room) App.room.presence(patch).catch(e => console.warn('presence', e));
+}
+function newCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 4; i++) s += A[rnd(A.length)]; return s; }
+
+function onPeers(change) {
+  App.peers = change.peers;
+  const mine = change.peers.find(p => p.sameTab);
+  if (mine) App.myPeer = mine.peer;
+  if (App.role === 'h') hostPeers();
+  else if (App.role === 'g') guestPeers();
+  else if (App.scr === 'home') renderOpenGames();
+  handleEmotes();
+}
+function hostPeers() {
+  const E = App.eng, G = E.G;
+  const cand = App.peers.filter(p => !p.sameTab && p.presence && p.presence.gc === App.code && p.presence.role === 'g');
+  let gp = G.guest ? cand.find(p => p.peer === G.guest) : null;
+  // gleicher Spieler mit neuer Verbindung (z. B. Seite neu geladen) → neue Verbindung übernehmen
+  const again = G.guest && cand.find(p => p.peer !== G.guest && cleanName(p.presence.nm) === G.names[1] && (!gp || (p.updatedAt || 0) >= (gp.updatedAt || 0)));
+  if (again) { gp = again; G.guest = again.peer; App.oppGone = false; banner(); E.pub(); }
+  if (!gp && cand.length) {
+    gp = cand[0];
+    G.guest = gp.peer; G.names[1] = cleanName(gp.presence.nm) || 'Gast';
+    App.oppGone = false; E.pub();
+  } else if (!gp && G.guest) {
+    if (G.phase === 'lobby') E.guestGone(); else if (!App.oppGone) { App.oppGone = true; banner(); }
+    return;
+  }
+  if (!gp) return;
+  if (App.oppGone) { App.oppGone = false; banner(); }
+  const nm = cleanName(gp.presence.nm) || 'Gast';
+  if (nm !== G.names[1]) { G.names[1] = nm; E.pub(); }
+  const act = gp.presence.act;
+  if (act && act.rid === G.rid && G.phase === 'round') E.submit(1, act.rid, act);
+  if (gp.presence.rdy && gp.presence.rdy === G.rid) E.ready(1, G.rid);
+}
+function guestPeers() {
+  const hp = App.peers.find(p => !p.sameTab && p.presence && p.presence.gc === App.code && p.presence.role === 'h');
+  if (!hp) {
+    if (App.hostSeen && !App.oppGone) { App.oppGone = true; banner(); }
+    else if (!App.hostSeen) renderSearching();
+    return;
+  }
+  App.hostSeen = true;
+  if (App.oppGone) { App.oppGone = false; banner(); }
+  const G = hp.presence.st;
+  if (!G || typeof G !== 'object') return;
+  if (G.guest && App.myPeer && G.guest !== App.myPeer) {
+    // Host hat einen anderen Gast angenommen
+    if (G.phase === 'lobby' || !App.G) { App.full = true; renderSearching(); return; }
+  }
+  App.full = false;
+  if (G.guest && G.guest === App.myPeer) onG(G);
+}
+function banner() {
+  let b = $('#banner');
+  const msg = App.oppGone ? (App.role === 'g' ? 'Verbindung zum Host verloren – warte …' : 'Gegner getrennt – warte auf Rückkehr …') : '';
+  if (!msg) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'banner'; b.className = 'banner'; document.body.appendChild(b); }
+  b.textContent = msg;
+}
+function handleEmotes() {
+  for (const p of App.peers) {
+    if (p.sameTab || !p.presence || p.presence.gc !== App.code || !p.presence.emo) continue;
+    const e = p.presence.emo, last = App.lastEmo[p.peer];
+    if (last === undefined) { App.lastEmo[p.peer] = e.n; continue; }
+    if (e.n !== last) { App.lastEmo[p.peer] = e.n; if (['👏', '😂', '😱', '🔥', '🤯', '😎'].includes(e.e)) floaty(e.e, true); }
+  }
+}
+function floaty(e, fromOpp) {
+  const d = document.createElement('div');
+  d.className = 'floaty'; d.textContent = e;
+  d.style.left = (fromOpp ? 60 + Math.random() * 25 : 10 + Math.random() * 25) + 'vw';
+  d.style.top = '65vh';
+  document.body.appendChild(d); setTimeout(() => d.remove(), 1900);
+}
+function sendEmote(e) {
+  floaty(e, false);
+  App.emoN++;
+  if (App.role !== 'solo') setPresence({ emo: { e, n: App.emoN } });
+}
+
+// ----- Aktionen -----
+async function createGame() {
+  saveName();
+  if (window.GEO_STANDALONE) {
+    // eigene Verbindung aufbauen; bei belegtem Code neuen wählen
+    app().innerHTML = `<div class="game"><div class="center"><div class="spinner"></div><b>Spiel wird erstellt …</b></div></div>`;
+    let ok = false;
+    for (let i = 0; i < 4 && !ok; i++) {
+      App.code = newCode();
+      try { await App.room.host(App.code); ok = true; } catch (e) { console.warn('host', e); if (e.type !== 'unavailable-id') break; }
+    }
+    if (!ok) { renderHome(); const w = document.createElement('div'); w.className = 'warn'; w.style.marginTop = '12px'; w.textContent = 'Verbindung zum Server fehlgeschlagen. Prüfe dein Internet und versuche es nochmal.'; $('.wrap').appendChild(w); return; }
+  } else App.code = newCode();
+  App.role = 'h'; App.scr = 'game'; App.key = ''; App.G = null;
+  App.eng = new Engine(App.code, App.name, G => { setPresence({ gc: App.code, role: 'h', nm: App.name, st: G, act: null, rdy: null }); onG(G); }, null);
+  App.eng.pub();
+}
+function startSolo() {
+  saveName();
+  App.code = 'SOLO'; App.role = 'solo'; App.scr = 'game'; App.key = ''; App.G = null;
+  App.eng = new Engine(App.code, App.name, G => onG(G), { lvl: App.botLvl });
+  App.eng.pub();
+}
+function joinGame(code) {
+  saveName();
+  code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+  if (code.length !== 4) return;
+  App.code = code; App.role = 'g'; App.scr = 'game'; App.key = ''; App.G = null; App.hostSeen = false; App.full = false; App.joinT = Date.now();
+  setPresence({ gc: code, role: 'g', nm: App.name, st: null, act: null, rdy: null });
+  App.joinErr = false;
+  renderSearching();
+  if (window.GEO_STANDALONE) App.room.join(code).catch(e => { console.warn('join', e); if (App.role === 'g' && App.code === code && !App.hostSeen) { App.joinErr = true; renderSearching(); } });
+  guestPeers();
+  setTimeout(() => { if (App.role === 'g' && !App.hostSeen && App.code === code) renderSearching(); }, 6000);
+}
+function leave() {
+  if (App.eng) App.eng.stop();
+  App.eng = null; App.role = null; App.code = null; App.G = null; App.key = ''; App.oppGone = false; App.scr = 'home';
+  setPresence({ gc: null, role: null, st: null, act: null, rdy: null, nm: App.name });
+  if (window.GEO_STANDALONE && App.room) App.room.close();
+  banner(); renderHome();
+}
+function saveName() {
+  const inp = $('#nm');
+  if (inp) App.name = cleanName(inp.value);
+  if (!App.name) App.name = 'Spieler ' + (1 + rnd(99));
+  LS.set('geo.name', App.name);
+  setPresence({ nm: App.name });
+}
+function submitAnswer(v) {
+  const L = App.local;
+  if (!L || L.sent || !App.G || App.G.phase !== 'round') return false;
+  L.sent = true;
+  const t = Math.round(now() - L.start);
+  if (App.role === 'g') setPresence({ act: { rid: App.G.rid, v, t } });
+  else App.eng.submit(0, App.G.rid, { v, t });
+  return true;
+}
+function sendReady() {
+  const G = App.G; if (!G || G.phase !== 'reveal') return;
+  if (App.role === 'g') setPresence({ rdy: G.rid }); else App.eng.ready(0, G.rid);
+  if (App.local) App.local.ready = true;
+  updateLive();
+}
+
+// ================= Rendering =================
+const app = () => $('#app');
+function renderHome() {
+  App.scr = 'home';
+  const online = !!App.room;
+  app().innerHTML = `<div class="wrap">
+    <h1>🌍 Geo-Duell</h1>
+    <p class="muted" style="margin-top:0">Geografie-Duelle für zwei – live auf zwei Geräten.</p>
+    <h3>Dein Name</h3>
+    <input id="nm" maxlength="16" placeholder="Name" value="${esc(App.name)}" autocomplete="off">
+    <h3>Online spielen</h3>
+    ${online ? `<div class="stack">
+      <button class="btn primary" id="create">Neues Spiel erstellen</button>
+      <div class="row"><input id="code" class="code-in" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters"><button class="btn" id="join">Beitreten</button></div>
+      <div id="open" class="list"></div>
+      <p class="note" id="online"></p>
+    </div>` : `<div class="warn">${App.roomTried ? (window.GEO_STANDALONE ? 'Online-Verbindung konnte nicht geladen werden. Prüfe deine Internetverbindung und lade die Seite neu.' : 'Online-Modus ist hier nicht verfügbar. Er funktioniert nur, wenn du bei claude.ai angemeldet bist und die Seite direkt mit dir geteilt wurde (nicht über einen öffentlichen Link).') : 'Verbinde …'}</div>`}
+    <div class="sep">oder alleine</div>
+    <div class="row"><select id="bot"><option value="0">Bot: leicht</option><option value="1">Bot: mittel</option><option value="2">Bot: schwer</option></select><button class="btn" id="solo">Gegen Bot üben</button></div>
+    <p class="note" id="geonote"></p>
+  </div>`;
+  $('#bot').value = String(App.botLvl);
+  $('#bot').onchange = e => { App.botLvl = +e.target.value; LS.set('geo.bot', App.botLvl); };
+  $('#solo').onclick = startSolo;
+  $('#nm').onchange = saveName;
+  if (online) {
+    $('#create').onclick = createGame;
+    $('#join').onclick = () => joinGame($('#code').value);
+    $('#code').onkeydown = e => { if (e.key === 'Enter') joinGame(e.target.value); };
+    renderOpenGames();
+  }
+  geoNote();
+}
+function geoNote() {
+  const n = $('#geonote'); if (!n) return;
+  n.textContent = GEO.loading ? 'Karten werden geladen …' : (!GEO.ok ? 'Karten konnten nicht geladen werden – nur die Buzzer-Arena ist spielbar.' : (!GEO.de ? 'Bundesländer-Karte nicht verfügbar.' : ''));
+}
+function renderOpenGames() {
+  const box = $('#open'); if (!box) return;
+  if (window.GEO_STANDALONE) { const on = $('#online'); if (on) on.textContent = 'Erstelle ein Spiel und schick deinem Gegner den Code – oder gib seinen Code ein.'; return; }
+  const games = App.peers.filter(p => !p.sameTab && p.presence && p.presence.role === 'h' && p.presence.st && p.presence.st.phase === 'lobby' && !p.presence.st.guest && /^[A-Z0-9]{4}$/.test(p.presence.gc || ''));
+  box.innerHTML = games.map(p => {
+    const st = p.presence.st, m = MODES[st.cfg?.mode] || MODES.pin;
+    return `<div class="card open-game"><div><b>${esc(cleanName(p.presence.nm) || 'Jemand')}</b> wartet<div class="small muted">${m.ic} ${m.name} · ${REGIONS[st.cfg?.reg] || ''}</div></div><button class="btn primary" data-code="${esc(p.presence.gc)}">Beitreten</button></div>`;
+  }).join('');
+  box.querySelectorAll('button[data-code]').forEach(b => b.onclick = () => joinGame(b.dataset.code));
+  const on = $('#online');
+  if (on) { const n = new Set(App.peers.filter(p => !p.sameTab).map(p => p.by || p.peer)).size; on.textContent = n ? `${n} weitere Person${n > 1 ? 'en' : ''} gerade auf dieser Seite.` : 'Gerade ist sonst niemand hier. Teile den Link mit deinem Gegner.'; }
+}
+function renderSearching() {
+  if (App.role !== 'g' || App.G) return;
+  const late = Date.now() - App.joinT > 6000;
+  app().innerHTML = `<div class="game"><div class="center">
+    ${App.full ? '<div style="font-size:40px">🚫</div><b>Das Spiel ist schon voll.</b>' : `${App.joinErr ? '<div style="font-size:40px">🔍</div>' : '<div class="spinner"></div>'}<b>${App.joinErr ? 'Spiel ' + esc(App.code) + ' nicht gefunden' : 'Suche Spiel ' + esc(App.code) + ' …'}</b>
+    <p class="muted small">${App.joinErr ? 'Kein Spiel mit diesem Code gefunden. Hat dein Gegner das Spiel erstellt und die Seite noch offen?' : late ? 'Noch nichts gefunden. Stimmt der Code und hat dein Gegner die Seite offen?' : 'Verbinde mit dem Host.'}</p>`}
+    <button class="btn" style="width:auto" id="back">Zurück</button></div></div>`;
+  $('#back').onclick = leave;
+}
+
+function onG(G) {
+  App.G = G;
+  const key = G.phase + '|' + G.rid + (G.phase === 'lobby' || G.phase === 'over' ? '|' + G.seq : '');
+  if (key !== App.key) {
+    const prevRid = App.local && App.local.rid;
+    App.key = key;
+    if (G.phase === 'round' && prevRid !== G.rid) App.local = { rid: G.rid, start: now(), sent: false, ans: null, sel: [], pin: null, ready: false };
+    if (G.phase === 'reveal' && (!App.local || App.local.rid !== G.rid || App.local.revealAt == null)) App.local = { ...(App.local || {}), rid: G.rid, ready: false, revealAt: now() };
+    render();
+  } else updateLive();
+}
+function render() {
+  const G = App.G;
+  clearInterval(App.tick); clearTimeout(App.endT);
+  if (!G) return renderHome();
+  if (G.phase === 'lobby') return renderLobby();
+  if (G.phase === 'over') return renderOver();
+  if (G.phase === 'round') return renderRound();
+  if (G.phase === 'reveal') return renderReveal();
+}
+function hudHTML() {
+  const G = App.G, m = me();
+  const pl = p => {
+    const val = G.hp ? G.hp[p] : G.score[p];
+    return `<div class="pl p${p + 1}"><div class="n">${esc(G.names[p] || '…')}${p === m ? ' (du)' : ''}</div>
+      <div class="s" id="sc${p}">${fmtN(val)}${G.hp ? '<small style="font-size:12px;font-weight:600"> LP</small>' : ''}</div>
+      ${G.hp ? `<div class="hp"><i style="width:${Math.max(0, val / HP0 * 100)}%"></i></div>` : ''}</div>`;
+  };
+  const kind = G.q ? MODES[G.q.k] : null;
+  return `<div class="hud">${pl(0)}<div class="mid"><b>Runde ${G.rn}${G.total ? '/' + G.total : ''}</b>${kind ? kind.ic + ' ' + kind.name : ''}${G.hp && G.rn > 3 ? `<br>Schaden ×${(1 + (G.rn - 3) * 0.5).toLocaleString('de-DE')}` : ''}</div>${pl(1)}</div>`;
+}
+function renderLobby() {
+  const G = App.G, host = App.role !== 'g', c = G.cfg;
+  const hasOpp = !!G.guest;
+  const modeBtns = Object.entries(MODES).map(([k, m]) => {
+    const av = k === 'mix' ? GEO.ok : modeAvailable(k, c.reg);
+    return `<button class="mode ${c.mode === k ? 'on' : ''}" data-mode="${k}" ${!host || !av ? 'disabled' : ''}><div class="ic">${m.ic}</div><div><b>${m.name}</b><span>${m.desc}</span></div></button>`;
+  }).join('');
+  const seg = (name, opts, val) => `<div class="seg">${opts.map(([v, l]) => `<button data-${name}="${v}" class="${String(val) === String(v) ? 'on' : ''}" ${!host ? 'disabled' : ''}>${l}</button>`).join('')}</div>`;
+  app().innerHTML = `<div class="wrap">
+    <div class="topbar"><button class="link" id="leave">← Verlassen</button>${App.role === 'solo' ? '<span class="badge">Übung</span>' : `<span class="badge">Code ${esc(G.code)}</span>`}</div>
+    <div class="card" style="margin-top:8px">
+      <div class="vs"><div class="nm p1">${esc(G.names[0])}</div><div class="muted">vs</div><div class="nm p2">${hasOpp ? esc(G.names[1]) : '<span class="muted">wartet …</span>'}</div></div>
+      ${App.role === 'h' && !hasOpp ? `<div class="bigcode">${esc(G.code)}</div><p class="note" style="text-align:center;margin:0">${window.GEO_STANDALONE ? 'Schick deinem Gegner den Link zu dieser Seite und diesen Code.' : 'Dein Gegner öffnet diese Seite und gibt den Code ein – oder tippt auf dein Spiel in der Liste.'}</p>` : ''}
+      ${App.role === 'g' ? `<p class="note" style="text-align:center;margin:8px 0 0">${esc(G.names[0])} stellt das Spiel ein …</p>` : ''}
+    </div>
+    <h3>Modus</h3><div class="modes">${modeBtns}</div>
+    <h3>Region</h3>${seg('reg', Object.entries(REGIONS), c.reg)}
+    ${c.mode === 'pin' ? `<p class="note">K.o.-Modus: Beide starten mit ${fmtN(HP0)} Lebenspunkten. Ab Runde 4 steigt der Schaden.</p>` : `<h3>Runden</h3>${seg('rounds', [[5, '5'], [10, '10'], [15, '15']], c.rounds)}`}
+    ${optBlock(c, host)}
+    ${host ? `<div style="margin-top:22px"><button class="btn primary" id="start" ${hasOpp ? '' : 'disabled'}>${hasOpp ? 'Spiel starten' : 'Warte auf Gegner …'}</button></div>` : ''}
+    <p class="note" id="geonote"></p>
+  </div>`;
+  $('#leave').onclick = leave;
+  geoNote();
+  if (!host) return;
+  app().querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { const mode = b.dataset.mode; const patch = { mode }; if (mode !== 'buzz' && !modeAvailable(mode === 'mix' ? 'pin' : mode, c.reg)) patch.reg = 'europe'; App.eng.setCfg(patch); });
+  app().querySelectorAll('[data-reg]').forEach(b => b.onclick = () => { const reg = b.dataset.reg; const mode = modeAvailable(c.mode === 'mix' ? 'buzz' : c.mode, reg) ? c.mode : 'buzz'; App.eng.setCfg({ reg, mode }); });
+  app().querySelectorAll('[data-rounds]').forEach(b => b.onclick = () => App.eng.setCfg({ rounds: +b.dataset.rounds }));
+  app().querySelectorAll('[data-opt]').forEach(b => b.onclick = () => {
+    const [grp, key] = b.dataset.opt.split('.');
+    App.eng.setCfg({ [grp]: { ...(c[grp] || {}), [key]: c[grp] && c[grp][key] ? 0 : 1 } });
+  });
+  const st = $('#start'); if (st) st.onclick = () => App.eng.start();
+}
+const RO_OPTS = [['fog', '🌫️', 'Nebel', 'Nur Nachbarn deiner Route sind sichtbar'], ['block', '⛔', 'Grenze geschlossen', 'Ein Land auf dem kürzesten Weg ist gesperrt'],
+  ['via', '📌', 'Pflicht-Stopp', 'Die Route muss über ein bestimmtes Land führen'], ['km', '📏', 'Echte Kilometer', 'Kürzeste Strecke zählt statt Länderanzahl']];
+const OO_OPTS = [['rot', '🔄', 'Gedreht', 'Umriss steht schief oder auf dem Kopf'], ['mir', '🪞', 'Gespiegelt', 'Umriss ist spiegelverkehrt']];
+function optBlock(c, host) {
+  const grid = (grp, list) => `<div class="tgls">${list.map(([k, ic, name, desc]) => {
+    const on = c[grp] && c[grp][k];
+    return `<button class="tgl ${on ? 'on' : ''}" data-opt="${grp}.${k}" ${host ? '' : 'disabled'}><span class="ic">${ic}</span><span><b>${name}</b><small>${desc}</small></span><i>${on ? 'An' : 'Aus'}</i></button>`;
+  }).join('')}</div>`;
+  let h = '';
+  if ((c.mode === 'route' || c.mode === 'mix') && modeAvailable('route', c.reg)) h += `<h3>Reise-Rennen · Extras</h3>${grid('ro', RO_OPTS)}`;
+  if ((c.mode === 'out' || c.mode === 'mix') && modeAvailable('out', c.reg)) h += `<h3>Umriss-Poker · Extras</h3>${grid('oo', OO_OPTS)}`;
+  return h;
+}
+function gameShell(promptHTML, bodyHTML, footHTML) {
+  app().innerHTML = `<div class="game">${hudHTML()}<div class="timer"><i id="tbar"></i></div>
+    <div class="prompt">${promptHTML}</div><div class="body" id="body">${bodyHTML}</div><div class="foot">${footHTML}
+    <div class="emotes">${['👏', '😂', '😱', '🔥', '🤯', '😎'].map(e => `<button data-emo="${e}">${e}</button>`).join('')}</div><div style="text-align:center"><button class="link small" id="quit">Spiel verlassen</button></div></div></div>`;
+  app().querySelectorAll('[data-emo]').forEach(b => b.onclick = () => sendEmote(b.dataset.emo));
+  $('#quit').onclick = () => { if ($('#quit').dataset.sure) leave(); else { $('#quit').dataset.sure = 1; $('#quit').textContent = 'Wirklich verlassen? Nochmal tippen'; } };
+}
+function startTimer(dur, start, onEnd) {
+  const bar = $('#tbar'); if (!bar) return;
+  const left = Math.max(0, dur - (now() - start));
+  bar.style.transition = 'none'; bar.style.width = (left / dur * 100) + '%';
+  requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transition = `width ${left}ms linear`; bar.style.width = '0%'; }));
+  clearTimeout(App.endT);
+  App.endT = setTimeout(onEnd, left);
+}
+function statusText() {
+  const G = App.G, L = App.local, o = opp();
+  if (G.phase === 'round') {
+    const oppDone = G.done[o];
+    if (L.sent) return oppDone ? 'Beide fertig – Auswertung …' : `Antwort gesendet · warte auf ${esc(G.names[o])} …`;
+    if (L.timeout) return 'Zeit abgelaufen – warte auf Auswertung …';
+    if (G.q.k === 'hot') return oppDone ? `🔥 ${esc(G.names[o])} hat es schon gefunden!` : '&nbsp;';
+    return oppDone ? `⚠️ ${esc(G.names[o])} hat schon geantwortet!` : '&nbsp;';
+  }
+  return '';
+}
+function updateLive() {
+  const G = App.G; if (!G) return;
+  if (G.phase === 'lobby' || G.phase === 'over') return render();
+  const s = $('#status'); if (s && G.phase === 'round') s.innerHTML = statusText();
+  if (G.phase === 'reveal') {
+    const b = $('#next'); if (b) {
+      const waiting = App.local && App.local.ready;
+      const left = Math.max(0, Math.ceil((G.nextIn - (now() - App.local.revealAt)) / 1000));
+      b.disabled = !!waiting;
+      b.textContent = waiting ? `Warte auf ${G.names[opp()]} … (${left})` : `${G.last ? 'Zum Ergebnis' : 'Weiter'} (${left})${G.ready[opp()] ? ' · Gegner bereit' : ''}`;
+    }
+  }
+}
+
+// ----- Runde -----
+function showPhoto(el, title, rid, blur) {
+  if (!el) return;
+  el.classList.add('loading');
+  wikiPhoto(title).then(ph => {
+    if (!el.isConnected || !App.G || App.G.rid !== rid) return;
+    const img = new Image();
+    img.alt = ''; img.referrerPolicy = 'no-referrer';
+    img.onload = () => { el.classList.remove('loading'); el.classList.add('has'); };
+    img.onerror = () => { if (img.src !== ph.small) img.src = ph.small; else { el.classList.remove('loading'); el.remove(); } };
+    img.src = ph.big;
+    el.innerHTML = ''; el.appendChild(img);
+    if (!blur) el.dataset.st = 2;
+  }).catch(() => { el.remove(); });
+}
+function routeHead(q, sub) {
+  const nm = id => `${flagFor(id)} ${esc(nameOf(q.reg, id))}`;
+  const extra = [q.via ? `📌 über <b>${nm(q.via)}</b>` : '', q.block ? `⛔ gesperrt: <b>${nm(q.block)}</b>` : ''].filter(Boolean).join(' · ');
+  const tags = [q.fog ? '🌫️ Nebel' : '', q.km ? '📏 Kilometer zählen' : ''].filter(Boolean).join(' · ');
+  return `<div class="q" style="font-size:18px">${nm(q.a)} → ${nm(q.b)}</div>${extra ? `<div class="sub" style="color:var(--ink)">${extra}</div>` : ''}<div class="sub">${sub}${tags ? ' · ' + tags : ''}</div>`;
+}
+function renderRound() {
+  const G = App.G, q = G.q, L = App.local;
+  const onEnd = () => { L.timeout = true; autoSubmit(); lockInputs(); updateLive(); };
+  if (q.k === 'pin') {
+    gameShell(`<div class="q">${esc(q.label)}</div><div class="sub">${esc(q.sub)}</div>`, `<div class="mapbox" id="mapbox"></div>`,
+      `<div class="status" id="status"></div><button class="btn primary" id="ok" disabled>Ort antippen</button>`);
+    const map = GeoMap($('#mapbox'), { reg: q.reg, cover: true, onPin: ll => {
+      if (L.sent || L.timeout) return;
+      L.pin = ll; map.clear('me'); map.marker(ll, 'me');
+      const b = $('#ok'); b.disabled = false; b.textContent = '📍 Pin bestätigen';
+    } });
+    $('#ok').onclick = () => { if (L.pin && submitAnswer({ lat: L.pin.lat, lon: L.pin.lon })) lockInputs(); updateLive(); };
+  } else if (q.k === 'where') {
+    gameShell(`<div class="q" style="font-size:19px">🎯 Wo bin ich?</div><div class="sub" id="mult"></div>`,
+      `<div class="photo" id="photo"></div><div class="clues" id="clues"></div><div class="mapbox" id="mapbox"></div>`,
+      `<div class="status" id="status"></div><button class="btn primary" id="ok" disabled>Ort antippen</button>`);
+    showPhoto($('#photo'), q.wiki, G.rid, true);
+    const map = GeoMap($('#mapbox'), { reg: q.reg, cover: true, onPin: ll => {
+      if (L.sent || L.timeout) return;
+      L.pin = ll; map.clear('me'); map.marker(ll, 'me');
+      const b = $('#ok'); b.disabled = false; b.textContent = '📍 Pin bestätigen';
+    } });
+    const upd = () => {
+      const t = L.sent ? L.tAns : now() - L.start, st = Math.min(2, Math.floor(t / WHERE_STAGE));
+      const ph = $('#photo'); if (ph) ph.dataset.st = L.sent ? 2 : st;
+      const cl = $('#clues'); if (cl && cl.dataset.n !== String(st)) { cl.dataset.n = st; cl.innerHTML = q.clues.slice(0, st + 1).map((c, i) => `<div class="clue"><b>${i + 1}</b>${esc(c)}</div>`).join(''); }
+      const m = $('#mult'); if (m) m.textContent = L.sent ? `Pin gesetzt bei Hinweis ${st + 1} (×${WHERE_MULT[st].toLocaleString('de-DE')})` : `Punkte ×${WHERE_MULT[st].toLocaleString('de-DE')}` + (st < 2 ? ` · nächster Hinweis in ${Math.ceil(((st + 1) * WHERE_STAGE - t) / 1000)} s` : ' · letzter Hinweis');
+    };
+    upd(); App.tick = setInterval(upd, 250);
+    $('#ok').onclick = () => { if (!L.pin) return; L.tAns = now() - L.start; if (submitAnswer({ lat: L.pin.lat, lon: L.pin.lon })) lockInputs(); updateLive(); };
+  } else if (q.k === 'hot') {
+    const de = q.reg === 'germany', secret = unhide(q.s);
+    gameShell(`<div class="q" style="font-size:19px">🌡️ Finde ${de ? 'das geheime Bundesland' : 'das geheime Land'}!</div><div class="sub">Tippe auf ${de ? 'Bundesländer' : 'Länder'} – du siehst, wie weit sie entfernt sind</div>`,
+      `<div class="mapbox" id="mapbox"></div>`, `<div class="chips" id="chips"></div><div class="status" id="status"></div>`);
+    L.guesses = L.guesses || [];
+    const lv = hotLevels[q.reg];
+    const lvl = d => d === 0 ? 'found' : 'h' + lv.findIndex(x => d < x) .toString().replace('-1', '4');
+    let map;
+    const refresh = () => {
+      const g = new Map(L.guesses.map(x => [x.id, x.d]));
+      map.paint(id => g.has(id) ? lvl(g.get(id)) : '');
+      $('#chips').innerHTML = L.guesses.slice().reverse().map((x, i, arr) => {
+        const prev = arr[i + 1];
+        const tr = x.d === 0 ? '🎉' : !prev ? '' : x.d < prev.d ? '🔥 wärmer' : x.d > prev.d ? '🧊 kälter' : '';
+        return `<span class="chip ${lvl(x.d)}">${esc(nameOf(q.reg, x.id))} · ${x.d === 0 ? 'Treffer!' : fmtN(x.d) + ' km'} ${tr}</span>`;
+      }).join('') || '<span class="small muted" style="padding:6px 2px">Noch kein Tipp</span>';
+    };
+    const guess = id => {
+      if (L.sent || L.timeout || id === 'ATA' || L.guesses.some(x => x.id === id)) return;
+      const d = id === secret ? 0 : Math.max(1, Math.round(kmBetween(q.reg, id, secret)));
+      L.guesses.push({ id, d });
+      refresh();
+      if (d === 0) { L.tAns = now() - L.start; floaty('🎉', false); if (submitAnswer({ n: L.guesses.length })) lockInputs(); updateLive(); }
+    };
+    map = GeoMap($('#mapbox'), { reg: q.reg, cover: true, onTap: guess });
+    refresh();
+  } else if (q.k === 'est') {
+    gameShell(`<div class="q" style="font-size:19px">${esc(q.text)}</div>`,
+      `<div class="est"><div class="estval" id="ev"></div><input type="range" id="sl" min="0" max="1000" step="1" value="500">
+        <div class="estscale"><span>${esc(fmtEst(q, q.lo))}</span><span>${esc(fmtEst(q, q.hi))}</span></div>
+        <div class="row" style="justify-content:center;gap:12px"><button class="btn" id="minus" style="width:auto;flex:0 0 72px">−</button><button class="btn" id="plus" style="width:auto;flex:0 0 72px">+</button></div></div>`,
+      `<div class="status" id="status"></div><button class="btn primary" id="ok">Schätzung abgeben</button>`);
+    const sl = $('#sl');
+    if (L.x == null) L.x = posToEst(q, 0.5);
+    const show = () => { $('#ev').textContent = fmtEst(q, L.x); sl.value = Math.round(Math.max(0, Math.min(1, estToPos(q, Math.max(L.x, q.log ? q.lo : 0)))) * 1000); };
+    sl.oninput = () => { L.x = posToEst(q, sl.value / 1000); L.moved = true; $('#ev').textContent = fmtEst(q, L.x); };
+    const nudge = dir => { if (L.sent || L.timeout) return; L.moved = true;
+      L.x = q.log ? niceRound(L.x * (dir > 0 ? 1.05 : 0.95)) : Math.max(q.lo, Math.min(q.hi, niceRound(L.x + dir * (q.hi - q.lo) / 200))); show(); };
+    $('#minus').onclick = () => nudge(-1); $('#plus').onclick = () => nudge(1);
+    show();
+    $('#ok').onclick = () => { if (submitAnswer({ x: L.x })) lockInputs(); updateLive(); };
+  } else if (q.k === 'buzz' || q.k === 'out') {
+    let top = `<div class="q" style="font-size:19px">${esc(q.text || 'Welches Land ist das?')}</div>`;
+    let body = '';
+    if (q.k === 'out') { top = `<div class="q" style="font-size:19px">Welches ${q.layer === 'de' ? 'Bundesland' : 'Land'} ist das?</div>${q.rot || q.mir ? `<div class="sub">${[q.rot ? '🔄 gedreht' : '', q.mir ? '🪞 gespiegelt' : ''].filter(Boolean).join(' · ')}</div>` : ''}`; body = `<div class="outline" id="outl"></div><div class="live" id="live"></div>`; }
+    else if (q.hl) body = `<div class="mapbox" id="mapbox" style="margin-bottom:10px"></div>`;
+    else if (q.flag) body = `<div class="big" style="${q.small ? 'font-size:56px' : ''}">${esc(q.flag)}</div>`;
+    else if (q.plate) body = `<div style="text-align:center"><span class="plate">${esc(q.plate)}</span></div>`;
+    if (!q.hl && q.k === 'buzz') body = `<div style="flex:1"></div>${body}<div style="flex:1"></div>`;
+    const opts = `<div class="opts ${q.opts.length === 2 ? 'one' : ''}">${q.opts.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div>`;
+    gameShell(top, body, `<div class="status" id="status"></div>`);
+    $('#body').insertAdjacentHTML('beforeend', opts);
+    if (q.k === 'out') {
+      const f = featOf(q.layer, q.fid);
+      if (f) drawOutline($('#outl'), f, q.dur * 0.75, q.rot || 0, !!q.mir);
+      App.tick = setInterval(() => {
+        const el = $('#live'); if (!el) return;
+        if (L.sent) { el.textContent = `Getippt nach ${fmtS(L.tAns || 0)}`; return; }
+        const t = now() - L.start; el.textContent = `Noch ${fmtN(Math.max(100, 1000 * (1 - t / q.dur)))} Punkte · falsch: −250`;
+      }, 100);
+    }
+    if (q.hl) {
+      const map = GeoMap($('#mapbox'), { reg: q.reg, hint: false });
+      map.paint(id => id === q.hl ? 'hl' : '');
+      if (q.reg === 'world') map.focusFeature(q.hl, 6); else map.ring(q.hl);
+    }
+    app().querySelectorAll('.opt').forEach(b => b.onclick = () => {
+      if (L.sent || L.timeout) return;
+      const i = +b.dataset.i; L.tAns = now() - L.start;
+      if (submitAnswer({ i })) { b.classList.add('picked'); L.pick = i; lockInputs(); updateLive(); }
+    });
+  } else if (q.k === 'route') {
+    gameShell(routeHead(q, `Tippe die ${q.reg === 'germany' ? 'Bundesländer' : 'Länder'} dazwischen an`),
+      `<div class="mapbox" id="mapbox"></div>`,
+      `<div class="chips" id="chips"></div><div class="status" id="status"></div><button class="btn primary" id="ok" disabled>Noch keine Verbindung</button>`);
+    const layer = q.reg === 'germany' ? GEO.deu : GEO.world;
+    const fit = { type: 'FeatureCollection', features: [q.a, q.b, q.via].filter(Boolean).map(id => mainFeat(layer.by.get(id))).filter(Boolean) };
+    const G2 = routeGraph(q.reg);
+    let map;
+    const visible = () => {
+      const v = new Set([q.a, q.b, q.via, q.block, ...L.sel].filter(Boolean));
+      [q.a, q.via, ...L.sel].filter(Boolean).forEach(x => (G2.nb.get(x) || []).forEach(y => v.add(y)));
+      return v;
+    };
+    const refresh = () => {
+      const vis = q.fog ? visible() : null;
+      map.paint(id => id === q.a ? 'start' : id === q.b ? 'goal' : id === q.via ? 'via' : id === q.block ? 'blocked'
+        : L.sel.includes(id) ? 'picked' : (vis && !vis.has(id)) ? 'fog' : (G2.set.has(id) ? 'can' : ''));
+      $('#chips').innerHTML = L.sel.map(id => `<button class="chip" data-id="${esc(id)}">${esc(nameOf(q.reg, id))} ✕</button>`).join('') || '<span class="small muted" style="padding:6px 2px">Noch nichts ausgewählt</span>';
+      $('#chips').querySelectorAll('[data-id]').forEach(c => c.onclick = () => toggle(c.dataset.id));
+      const ev = routeEval(q, L.sel), b = $('#ok');
+      L.km = ev.ok ? ev.km : null;
+      if (!L.sent && !L.timeout) { b.disabled = !ev.ok; b.textContent = ev.ok ? `✓ Verbunden – abschicken (${L.sel.length}${q.km ? ' · ' + fmtN(ev.km) + ' km' : ''})` : 'Noch keine Verbindung'; }
+    };
+    const toggle = id => {
+      if (L.sent || L.timeout || [q.a, q.b, q.via, q.block].includes(id) || !G2.set.has(id)) return;
+      if (q.fog && !L.sel.includes(id) && !visible().has(id)) return;
+      L.sel = L.sel.includes(id) ? L.sel.filter(x => x !== id) : [...L.sel, id];
+      refresh();
+    };
+    map = GeoMap($('#mapbox'), { reg: q.reg, fit, pad: 40, onTap: toggle, fog: !!q.fog });
+    refresh();
+    $('#ok').onclick = () => { if (routeOK(q, L.sel) && submitAnswer({ ids: L.sel.slice() }) && App.G.phase === 'round') { lockInputs(); const ok = $('#ok'); if (ok) ok.textContent = 'Abgeschickt ✓'; } updateLive(); };
+  }
+  $('#status').innerHTML = statusText();
+  if (L.sent || L.timeout) lockInputs();
+  startTimer(q.dur, L.start, onEnd);
+}
+function autoSubmit() {
+  const G = App.G, L = App.local; if (!G || !L || L.sent || G.phase !== 'round') return;
+  if ((G.q.k === 'pin' || G.q.k === 'where') && L.pin) { L.tAns = now() - L.start; submitAnswer({ lat: L.pin.lat, lon: L.pin.lon }); }
+  if (G.q.k === 'est' && L.moved) submitAnswer({ x: L.x });
+  if (G.q.k === 'route' && routeOK(G.q, L.sel)) submitAnswer({ ids: L.sel.slice() });
+}
+function lockInputs() {
+  if (!App.G || App.G.phase !== 'round') return;
+  app().querySelectorAll('.opt').forEach(b => b.disabled = true);
+  const sl = $('#sl'); if (sl) sl.disabled = true;
+  if (App.G.q.k === 'est') { const ok = $('#ok'); if (ok) { ok.disabled = true; ok.textContent = App.local.sent ? 'Schätzung abgegeben ✓' : 'Zeit abgelaufen'; } return; }
+  const ok = $('#ok'); if (ok) { ok.disabled = true; if (App.local.sent && App.G.q.k === 'pin') ok.textContent = 'Pin gesetzt ✓'; else if (App.local.timeout && !App.local.sent) ok.textContent = 'Zeit abgelaufen'; }
+}
+
+// ----- Auflösung -----
+function renderReveal() {
+  const G = App.G, q = G.q, r = G.res, m = me(), N = G.names;
+  const ptsTxt = p => { const v = r.pts[p]; return `<b class="pts ${v > 0 ? 'plus' : v < 0 ? 'minus' : ''}">${v > 0 ? '+' : ''}${fmtN(v)}</b>`; };
+  const dmgTxt = r.dmg ? `<div class="note" style="text-align:center">💥 ${esc(N[r.dmg.to])} verliert <b>${fmtN(r.dmg.amt)} LP</b>${r.dmg.mult > 1 ? ` (×${r.dmg.mult.toLocaleString('de-DE')})` : ''}</div>` : '';
+  const foot = `${dmgTxt}<button class="btn primary" id="next" style="margin-top:8px">Weiter</button>`;
+  if (q.k === 'pin') {
+    const row = p => { const a = r.ans[p]; return `<div class="r p${p + 1}"><span>${esc(N[p])}</span><span>${a ? `${fmtN(a.km)} km · ` : 'kein Pin · '}${ptsTxt(p)}</span></div>`; };
+    gameShell(`<div class="q">${esc(q.label)}</div><div class="sub">${esc(q.sub)}</div>`, `<div class="mapbox" id="mapbox"></div><div class="res">${row(0)}${row(1)}</div>`, foot);
+    const map = GeoMap($('#mapbox'), { reg: q.reg, cover: true });
+    const tgt = { lat: r.lat, lon: r.lon };
+    [0, 1].forEach(p => { const a = r.ans[p]; if (a) { map.line(tgt, a, 'p' + (p + 1)); map.marker(a, 'p' + (p + 1)); } });
+    map.marker(tgt, 'tgt', q.label);
+    setTimeout(() => map.focus([tgt, r.ans[0], r.ans[1]]), 250);
+  } else if (q.k === 'where') {
+    const row = p => { const a = r.ans[p]; return `<div class="r p${p + 1}"><span>${esc(N[p])}</span><span>${a ? `${fmtN(a.km)} km · Hinweis ${a.st + 1} · ` : 'kein Pin · '}${ptsTxt(p)}</span></div>`; };
+    gameShell(`<div class="q">${esc(r.name)}</div><div class="sub" id="wlink">${esc(q.clues[2])}</div>`,
+      `<div class="photo small" id="photo" data-st="2"></div><div class="mapbox" id="mapbox"></div><div class="res">${row(0)}${row(1)}</div>`, foot);
+    showPhoto($('#photo'), q.wiki, G.rid, false);
+    wikiPhoto(q.wiki).then(ph => { const l = $('#wlink'); if (l && ph.page && /^https:\/\//.test(ph.page)) { l.innerHTML = `Foto & mehr: <a href="${esc(ph.page)}" target="_blank" rel="noopener">Wikipedia</a>`; } }).catch(() => { });
+    const map = GeoMap($('#mapbox'), { reg: q.reg, cover: true });
+    const tgt = { lat: r.lat, lon: r.lon };
+    [0, 1].forEach(p => { const a = r.ans[p]; if (a) { map.line(tgt, a, 'p' + (p + 1)); map.marker(a, 'p' + (p + 1)); } });
+    map.marker(tgt, 'tgt', r.name);
+    setTimeout(() => map.focus([tgt, r.ans[0], r.ans[1]]), 250);
+  } else if (q.k === 'hot') {
+    const row = p => { const a = r.ans[p]; return `<div class="r p${p + 1}"><span>${esc(N[p])}</span><span>${a ? `gefunden nach ${a.n} ${a.n === 1 ? 'Tipp' : 'Tipps'} · ${fmtS(a.t)} · ` : 'nicht gefunden · '}${ptsTxt(p)}</span></div>`; };
+    const head = r.win >= 0 ? `🔥 ${esc(N[r.win])} war zuerst da!` : 'Niemand hat es gefunden';
+    gameShell(`<div class="headline">${head}</div><div class="sub" style="color:var(--ink);font-weight:600">Gesucht: ${flagFor(r.id)} ${esc(nameOf(q.reg, r.id))}</div>`,
+      `<div class="mapbox" id="mapbox"></div><div class="res">${row(0)}${row(1)}</div>`, foot);
+    const layer = q.reg === 'germany' ? GEO.deu : GEO.world;
+    const mine = App.local && App.local.rid === G.rid && App.local.guesses ? App.local.guesses : [];
+    const lv = hotLevels[q.reg], gm = new Map(mine.map(x => [x.id, x.d]));
+    const map = GeoMap($('#mapbox'), { reg: q.reg, fit: { type: 'FeatureCollection', features: [mainFeat(layer.by.get(r.id))].filter(Boolean) }, pad: 60 });
+    map.paint(id => id === r.id ? 'found' : gm.has(id) ? 'h' + String(lv.findIndex(x => gm.get(id) < x)).replace('-1', '4') : '');
+  } else if (q.k === 'est') {
+    const pos = v => Math.max(0, Math.min(100, estToPos(q, Math.max(v, q.log ? q.lo : 0)) * 100));
+    const dev = x => { const d = (x - r.v) / r.v * 100; return (d > 0 ? '+' : '') + Math.round(d).toLocaleString('de-DE') + ' %'; };
+    const row = p => { const a = r.ans[p]; return `<div class="r p${p + 1}"><span>${esc(N[p])}${r.win === p ? ' 🏅' : ''}</span><span>${a ? `${esc(fmtEst(q, a.x))} (${dev(a.x)}) · ` : 'keine Schätzung · '}${ptsTxt(p)}</span></div>`; };
+    const mk = (v, cls, lab) => `<div class="emk ${cls}" style="left:${pos(v)}%"><span>${lab}</span></div>`;
+    gameShell(`<div class="sub">${esc(q.text)}</div><div class="headline" style="font-size:28px;margin-top:4px">${esc(fmtEst(q, r.v))}</div>`,
+      `<div style="flex:1"></div><div class="ebar">${[0, 1].map(p => r.ans[p] ? mk(r.ans[p].x, 'p' + (p + 1), esc(N[p].slice(0, 10))) : '').join('')}${mk(r.v, 'tgt', 'Lösung')}</div>
+       <div class="estscale" style="padding:0 16px"><span>${esc(fmtEst(q, q.lo))}</span><span>${esc(fmtEst(q, q.hi))}</span></div><div style="flex:1"></div><div class="res">${row(0)}${row(1)}</div>`, foot);
+  } else if (q.k === 'buzz' || q.k === 'out') {
+    let head;
+    if (q.k === 'buzz') { const nOk = [0, 1].filter(p => r.ans[p] && r.ans[p].i === r.c).length; head = r.win < 0 ? 'Niemand lag richtig' : nOk === 2 ? `⚡ ${esc(N[r.win])} war schneller!` : `✓ ${esc(N[r.win])} lag richtig!`; }
+    else head = esc(q.opts[r.c]);
+    let body = '';
+    if (q.k === 'out') body = `<div class="outline" id="outl"></div>`;
+    else if (q.hl) body = `<div class="mapbox" id="mapbox" style="margin-bottom:10px"></div>`;
+    else if (q.flag) body = `<div style="flex:1"></div><div class="big" style="font-size:56px">${esc(q.flag)}</div><div style="flex:1"></div>`;
+    else if (q.plate) body = `<div style="flex:1"></div><div style="text-align:center"><span class="plate">${esc(q.plate)}</span></div><div style="flex:1"></div>`;
+    else body = `<div style="flex:1"></div>`;
+    const tags = i => [0, 1].filter(p => r.ans[p] && r.ans[p].i === i).map(p => `<span class="tag p${p + 1}">${esc(N[p].slice(0, 8))} ${fmtS(r.ans[p].t)}</span>`).join('');
+    const opts = `<div class="opts ${q.opts.length === 2 ? 'one' : ''}">${q.opts.map((o, i) => `<button class="opt ${i === r.c ? 'right' : [0, 1].some(p => r.ans[p] && r.ans[p].i === i) ? 'wrong' : ''}" disabled><span class="tags">${tags(i)}</span>${esc(o)}</button>`).join('')}</div>`;
+    const res = `<div class="res">${[0, 1].map(p => `<div class="r p${p + 1}"><span>${esc(N[p])}${r.ans[p] ? '' : ' <span class="muted">– keine Antwort</span>'}</span>${ptsTxt(p)}</div>`).join('')}</div>`;
+    gameShell(`<div class="headline">${head}</div>${q.k === 'buzz' ? `<div class="sub">${esc(q.text)}</div>` : ''}${r.info ? `<div class="sub" style="color:var(--ink);font-weight:600">${esc(r.info)}</div>` : ''}`, body, foot);
+    $('#body').insertAdjacentHTML('beforeend', opts + res);
+    if (q.k === 'out') { const f = featOf(q.layer, q.fid); if (f) drawOutline($('#outl'), f, null); }
+    if (q.hl) { const map = GeoMap($('#mapbox'), { reg: q.reg, hint: false }); map.paint(id => id === q.hl ? 'hl' : ''); if (q.reg === 'world') map.focusFeature(q.hl, 6); else map.ring(q.hl); }
+  } else if (q.k === 'route') {
+    const row = p => { const a = r.ans[p]; return `<div class="r p${p + 1}"><span>${esc(N[p])}</span><span>${a ? (a.ok ? `✓ ${a.n} ${a.n === 1 ? 'Station' : 'Stationen'}${q.km ? ` · ${fmtN(a.km)} km` : ''}${a.first ? ' · ⚡' : ''} · ` : '✗ ungültig · ') : 'nichts abgeschickt · '}${ptsTxt(p)}</span></div>`; };
+    const bestTxt = `Beste Route: ${r.best.map(id => esc(nameOf(q.reg, id))).join(' → ') || '–'} (${r.opt}${q.km ? ` · ${fmtN(r.optKm)} km` : ''})`;
+    gameShell(routeHead(q, bestTxt),
+      `<div class="toggle" id="tog"><button data-v="best" class="on">Optimal</button><button data-v="0">${esc(N[0])}</button><button data-v="1">${esc(N[1])}</button></div><div class="mapbox" id="mapbox" style="margin-top:8px"></div><div class="res">${row(0)}${row(1)}</div>`, foot);
+    const layer = q.reg === 'germany' ? GEO.deu : GEO.world;
+    const fit = { type: 'FeatureCollection', features: [q.a, q.b, q.via, ...r.best].filter(Boolean).map(id => mainFeat(layer.by.get(id))).filter(Boolean) };
+    const map = GeoMap($('#mapbox'), { reg: q.reg, fit, pad: 30 });
+    const show = v => {
+      const set = new Set(v === 'best' ? r.best : (r.ans[+v]?.ids || []));
+      const cls = v === 'best' ? 'best' : 'p' + (+v + 1) + 'sel';
+      map.paint(id => id === q.a ? 'start' : id === q.b ? 'goal' : id === q.via ? 'via' : id === q.block ? 'blocked' : set.has(id) ? cls : '');
+      $('#tog').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === String(v)));
+    };
+    $('#tog').querySelectorAll('button').forEach(b => b.onclick = () => show(b.dataset.v));
+    show('best');
+  }
+  $('#next').onclick = sendReady;
+  updateLive();
+  App.tick = setInterval(updateLive, 500);
+  // eigene Punkte hervorheben
+  if (r.pts[m] > 0 && (q.k !== 'pin' || r.pts[m] >= 900)) setTimeout(() => floaty(r.pts[m] >= 900 ? '🎯' : '✨', false), 300);
+}
+function renderOver() {
+  const G = App.G, m = me(), N = G.names, host = App.role !== 'g';
+  const val = p => G.hp ? `${fmtN(G.hp[p])} LP` : fmtN(G.score[p]);
+  const head = G.win === -1 ? 'Unentschieden!' : G.win === m ? 'Du gewinnst! 🎉' : `${esc(N[G.win])} gewinnt`;
+  app().innerHTML = `<div class="wrap over">
+    <div class="trophy">${G.win === -1 ? '🤝' : G.win === m ? '🏆' : '🥈'}</div>
+    <h1>${head}</h1>
+    <p class="muted">${MODES[G.cfg.mode].ic} ${MODES[G.cfg.mode].name} · ${REGIONS[G.cfg.reg]} · ${G.rn} Runden</p>
+    <div class="final"><div class="p1">${esc(N[0])}<b>${val(0)}</b></div><div class="p2">${esc(N[1])}<b>${val(1)}</b></div></div>
+    <div class="stack" style="margin-top:24px">
+      ${host ? `<button class="btn primary" id="again">Revanche</button><button class="btn" id="setup">Modus ändern</button>` : `<p class="muted">${esc(N[0])} entscheidet, wie es weitergeht …</p>`}
+      <button class="btn" id="leave">Verlassen</button>
+    </div></div>`;
+  if (G.win === m) for (let i = 0; i < 5; i++) setTimeout(() => floaty(pick(['🎉', '🏆', '✨', '🥳']), Math.random() > .5), i * 250);
+  $('#leave').onclick = leave;
+  if (host) { $('#again').onclick = () => App.eng.start(); $('#setup').onclick = () => App.eng.toLobby(); }
+}
+
+// ================= Start =================
+async function boot() {
+  renderHome();
+  loadGeo().then(() => { _graphs.world = _graphs.europe = _graphs.germany = undefined; if (App.scr === 'home') geoNote(); else if (App.G && App.G.phase === 'lobby') render(); });
+  try {
+    const room = window.GEO_STANDALONE ? (window.Peer ? new PeerRoom() : null) : window.claude && window.claude.use ? await window.claude.use('room') : null;
+    if (room) {
+      App.room = room;
+      room.onPeers(onPeers, e => { console.warn('room', e); });
+      room.onConnection(c => { App.connected = c; });
+      setPresence({ nm: App.name || '', gc: null, role: null });
+    }
+  } catch (e) { console.warn('room nicht verfügbar', e); }
+  App.roomTried = true;
+  if (App.scr === 'home') renderHome();
+}
+boot();
+
+</script>
+</body>
+</html>
