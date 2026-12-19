@@ -231,6 +231,20 @@ svg.map{width:100%;height:100%;display:block;touch-action:none;user-select:none;
 .sug{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px;min-height:10px}
 .sg{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:7px 12px;font-size:14px;cursor:pointer}
 .picker .link{display:block;margin:6px auto 0}
+/* ---- Höher oder Tiefer ---- */
+.hl{flex:1;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:8px;padding:0 14px;max-width:820px;width:100%;margin:0 auto}
+.hlc{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px;text-align:center;flex:1;display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:0}
+.hlc.known{background:var(--line)}
+.hlc.up{border-color:var(--ok);background:var(--oks)} .hlc.down{border-color:var(--p1);background:var(--p1s)}
+.hf{font-size:40px;line-height:1;min-height:0}
+.hn{font-size:22px;font-weight:800}
+.hv{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.hv.q{font-size:34px;color:var(--muted)}
+.hlvs{text-align:center;font-weight:800;color:var(--muted)}
+.hlb{display:flex;gap:8px;margin-top:8px}
+.hlb .btn{flex:1}
+.hlb .btn.picked{outline:3px solid #f5b301}
+@media (min-width: 820px) and (orientation: landscape){.hl{flex-direction:row;align-items:center}.hlc{min-height:280px}}
 
 </style>
 </head>
@@ -1302,6 +1316,146 @@ const RIVERCITY = {
   Spree: ['Berlin', 'Cottbus']
 };
 
+// ===== Weitere deutsche Städte: Name|Land|lat|lon|Kfz|Einwohner (Tsd.) =====
+parseRows(`
+Mönchengladbach|NW|51.19|6.44|MG|261
+Krefeld|NW|51.33|6.56|KR|227
+Oberhausen|NW|51.47|6.85|OB|209
+Hagen|NW|51.36|7.47|HA|189
+Hamm|NW|51.68|7.82|HAM|180
+Mülheim an der Ruhr|NW|51.43|6.88|MH|171
+Leverkusen|NW|51.03|6.98|LEV|167
+Solingen|NW|51.17|7.08|SG|159
+Herne|NW|51.54|7.22|HER|157
+Neuss|NW|51.20|6.69|NE|155
+Bottrop|NW|51.52|6.93|BOT|117
+Remscheid|NW|51.18|7.19|RS|112
+Bergisch Gladbach|NW|50.99|7.13|GL|112
+Recklinghausen|NW|51.61|7.20|RE|111
+Gütersloh|NW|51.91|8.38|GT|101
+Witten|NW|51.44|7.34||96
+Düren|NW|50.80|6.48|DN|93
+Iserlohn|NW|51.37|7.70||92
+Minden|NW|52.29|8.92|MI|82
+Detmold|NW|51.94|8.88||75
+Arnsberg|NW|51.40|8.06||73
+Lüdenscheid|NW|51.22|7.63||71
+Bocholt|NW|51.84|6.62||71
+Offenbach am Main|HE|50.10|8.77|OF|131
+Hanau|HE|50.13|8.92|HU|100
+Gießen|HE|50.58|8.68|GI|92
+Marburg|HE|50.81|8.77|MR|77
+Rüsselsheim|HE|49.99|8.42||67
+Bad Homburg|HE|50.23|8.62|HG|54
+Wetzlar|HE|50.56|8.50||52
+Pforzheim|BW|48.89|8.70|PF|128
+Heilbronn|BW|49.14|9.22|HN|128
+Reutlingen|BW|48.49|9.21|RT|117
+Esslingen am Neckar|BW|48.74|9.31|ES|95
+Ludwigsburg|BW|48.90|9.19|LB|94
+Tübingen|BW|48.52|9.06|TÜ|92
+Villingen-Schwenningen|BW|48.06|8.46|VS|86
+Aalen|BW|48.84|10.09|AA|68
+Sindelfingen|BW|48.71|9.00||65
+Friedrichshafen|BW|47.65|9.48|FN|62
+Offenburg|BW|48.47|7.94|OG|61
+Baden-Baden|BW|48.76|8.24|BAD|56
+Fürth|BY|49.48|10.99|FÜ|131
+Erlangen|BY|49.60|11.00|ER|117
+Landshut|BY|48.54|12.15|LA|75
+Aschaffenburg|BY|49.98|9.15|AB|71
+Kempten|BY|47.73|10.32|KE|70
+Rosenheim|BY|47.86|12.12|RO|65
+Neu-Ulm|BY|48.39|10.01|NU|60
+Schweinfurt|BY|50.05|10.23|SW|54
+Straubing|BY|48.88|12.57|SR|49
+Hof|BY|50.32|11.92|HO|46
+Kaufbeuren|BY|47.88|10.62|KF|45
+Memmingen|BY|47.98|10.18|MM|44
+Weiden in der Oberpfalz|BY|49.67|12.16|WEN|43
+Amberg|BY|49.44|11.86|AM|42
+Ansbach|BY|49.30|10.57|AN|42
+Coburg|BY|50.26|10.96|CO|41
+Salzgitter|NI|52.15|10.33|SZ|104
+Hildesheim|NI|52.15|9.95|HI|101
+Delmenhorst|NI|53.05|8.63|DEL|78
+Wilhelmshaven|NI|53.53|8.11|WHV|76
+Celle|NI|52.62|10.08|CE|70
+Hameln|NI|52.10|9.36|HM|57
+Lingen (Ems)|NI|52.52|7.32||57
+Wolfenbüttel|NI|52.16|10.53|WF|52
+Goslar|NI|51.91|10.43|GS|50
+Peine|NI|52.32|10.23|PE|50
+Cuxhaven|NI|53.86|8.69|CUX|49
+Stade|NI|53.60|9.48|STD|48
+Neumünster|SH|54.07|9.98|NMS|80
+Norderstedt|SH|53.70|10.01||80
+Elmshorn|SH|53.75|9.65||51
+Schleswig|SH|54.52|9.56||25
+Husum|SH|54.48|9.05||23
+Wismar|MV|53.89|11.47|HWI|43
+Güstrow|MV|53.79|12.18||29
+Plauen|SN|50.50|12.14||64
+Freiberg|SN|50.92|13.34|FG|40
+Pirna|SN|50.96|13.94|PIR|39
+Bautzen|SN|51.18|14.42|BZ|38
+Hoyerswerda|SN|51.44|14.24|HY|31
+Meißen|SN|51.16|13.47|MEI|29
+Riesa|SN|51.31|13.29|RIE|29
+Halberstadt|ST|51.90|11.05|HBS|40
+Weißenfels|ST|51.20|11.97|WSF|40
+Merseburg|ST|51.36|11.99||33
+Wernigerode|ST|51.83|10.79|WR|32
+Naumburg|ST|51.15|11.81|NMB|32
+Bernburg|ST|51.79|11.74|BBG|32
+Quedlinburg|ST|51.79|11.15|QLB|23
+Gotha|TH|50.95|10.70|GTH|45
+Eisenach|TH|50.98|10.32|EA|42
+Nordhausen|TH|51.51|10.79|NDH|41
+Ilmenau|TH|50.68|10.92|IK|38
+Suhl|TH|50.61|10.69|SHL|36
+Mühlhausen|TH|51.21|10.45||36
+Brandenburg an der Havel|BB|52.41|12.53|BRB|73
+Oranienburg|BB|52.75|13.24||48
+Eberswalde|BB|52.83|13.82||39
+Schwedt|BB|53.06|14.28||33
+Neuruppin|BB|52.92|12.80||31
+Worms|RP|49.63|8.36|WO|84
+Neuwied|RP|50.43|7.46|NR|65
+Bad Kreuznach|RP|49.85|7.87|KH|52
+Speyer|RP|49.32|8.43|SP|51
+Landau in der Pfalz|RP|49.20|8.12|LD|47
+Pirmasens|RP|49.20|7.60|PS|40
+Zweibrücken|RP|49.25|7.36|ZW|34
+Neunkirchen|SL|49.35|7.18|NK|46
+Homburg|SL|49.33|7.34|HOM|42
+Völklingen|SL|49.25|6.86||40
+Saarlouis|SL|49.31|6.75|SLS|35
+St. Ingbert|SL|49.28|7.12|IGB|35
+`).forEach(([name, st, lat, lon, kfz, pop]) => { if (!DECITIES.some(c => c.name === name)) DECITIES.push({ name, st, lat: +lat, lon: +lon, kfz: kfz || '', pop: +pop }); });
+Object.assign(RIVERCITY, {
+  Rhein: [...RIVERCITY.Rhein, 'Neuwied', 'Speyer', 'Worms', 'Leverkusen', 'Neuss', 'Krefeld'],
+  Main: [...RIVERCITY.Main, 'Offenbach am Main', 'Hanau', 'Schweinfurt', 'Aschaffenburg'],
+  Neckar: [...RIVERCITY.Neckar, 'Heilbronn', 'Esslingen am Neckar', 'Tübingen'],
+  Donau: [...RIVERCITY.Donau, 'Neu-Ulm', 'Straubing'],
+  Weser: [...RIVERCITY.Weser, 'Hameln', 'Minden'],
+  Saale: [...RIVERCITY.Saale, 'Naumburg', 'Weißenfels', 'Bernburg', 'Merseburg'],
+  Elbe: [...RIVERCITY.Elbe, 'Pirna', 'Meißen', 'Riesa'],
+  Spree: [...RIVERCITY.Spree, 'Bautzen'],
+  Havel: ['Potsdam', 'Brandenburg an der Havel', 'Oranienburg'],
+  Mosel: ['Trier', 'Koblenz'],
+  Lahn: ['Gießen', 'Marburg', 'Wetzlar'],
+  Saar: ['Saarbrücken', 'Völklingen', 'Saarlouis'],
+  Isar: ['München', 'Landshut'],
+  Inn: ['Rosenheim', 'Passau']
+});
+// Bundesländer: Fläche (km²) und Einwohner (Mio.)
+Object.entries({ BY: [70550, 13.4], NI: [47710, 8.1], BW: [35750, 11.3], NW: [34110, 18.1], BB: [29650, 2.6], MV: [23300, 1.6], HE: [21120, 6.4],
+  ST: [20450, 2.2], RP: [19860, 4.2], SN: [18450, 4.1], TH: [16200, 2.1], SH: [15800, 3.0], SL: [2570, 1.0], BE: [890, 3.8], HH: [755, 1.9], HB: [420, 0.7] })
+  .forEach(([k, [a, p]]) => { S_BY[k].area = a; S_BY[k].pop = p; });
+DECITIES.find(c => c.name === 'Frankfurt am Main').pop = 773;
+DECITIES.find(c => c.name === 'Freiburg im Breisgau').pop = 236;
+
 </script>
 <script>
 'use strict';
@@ -1339,18 +1493,19 @@ const MODES = {
   hot: { ic: '🌡️', name: 'Heiß oder Kalt', desc: 'Ein geheimes Land wird gesucht. Jeder Tipp verrät: wärmer oder kälter? Wer es zuerst findet, gewinnt.' },
   est: { ic: '📏', name: 'Schätz-Duell', desc: 'Entfernungen, Höhen, Einwohner … Wer näher dran schätzt, holt die Punkte.' },
   where: { ic: '🎯', name: 'Wo bin ich?', desc: 'Eine Sehenswürdigkeit mit Foto und drei Hinweisen. Je früher dein Pin sitzt, desto mehr Punkte.' },
+  hl: { ic: '↕️', name: 'Höher oder Tiefer', desc: 'Eine Zahl ist bekannt, die zweite nicht: Ist sie höher oder tiefer? Richtige Serien geben Bonuspunkte.' },
   ttt: { ic: '⭕', name: 'Geo-Tic-Tac-Toe', desc: '3×3-Raster mit Eigenschaften. Nenne ein Land, das zu Zeile und Spalte passt, und hol dir das Feld. Drei in einer Reihe gewinnt!' },
   mix: { ic: '🎲', name: 'Mix', desc: 'Alle Modi abwechselnd – die ultimative Prüfung.' }
 };
 const REGIONS = { world: 'Welt', europe: 'Europa', germany: 'Deutschland' };
-const DUR = { pin: 25000, buzz: 12000, out: 15000, est: 20000, where: 36000 };
+const DUR = { pin: 25000, buzz: 12000, out: 15000, est: 20000, where: 36000, hl: 10000 };
 const WHERE_STAGE = 12000, WHERE_MULT = [1, 0.7, 0.45];
 const hotDur = reg => reg === 'world' ? 70000 : reg === 'europe' ? 60000 : 45000;
 const routeDur = reg => reg === 'world' ? 90000 : reg === 'europe' ? 75000 : 45000;
 const PIN_SCALE = { world: 1500, europe: 400, germany: 90 };
 const PIN_FULL = { world: 25, europe: 10, germany: 3 };
 const HP0 = 3000;
-const MIX_SEQ = ['pin', 'buzz', 'out', 'est', 'route', 'where', 'buzz', 'hot'];
+const MIX_SEQ = ['pin', 'buzz', 'out', 'hl', 'est', 'route', 'where', 'buzz', 'hot', 'hl'];
 
 // ================= Kartendaten =================
 const GEO = { ok: false, de: false, world: null, deu: null, loading: true };
@@ -1505,7 +1660,7 @@ const featOf = (layer, id) => (layer === 'de' ? GEO.deu : GEO.world)?.by.get(id)
 const nameOf = (reg, id) => reg === 'germany' ? (S_BY[id]?.name || id) : (GEO.world?.by.get(id)?.gname || C_BY[id]?.name || id);
 const flagFor = id => C_BY[id] ? flagOf(C_BY[id].iso2) : '';
 function modeAvailable(mode, reg) {
-  if (mode === 'buzz' || mode === 'est' || mode === 'ttt') return true;
+  if (mode === 'buzz' || mode === 'est' || mode === 'ttt' || mode === 'hl') return true;
   if (!GEO.ok) return false;
   if (reg === 'germany' && (mode === 'out' || mode === 'route' || mode === 'hot')) return GEO.de;
   return true;
@@ -1993,6 +2148,34 @@ function wikiPhoto(title) {
   _photo.set(title, p);
   return p;
 }
+// ---- Höher oder Tiefer ----
+const BERLIN = { lat: 52.52, lon: 13.40 };
+function genHL(reg, used) {
+  const de = reg === 'germany', tag = de ? 'd' : reg === 'europe' ? 'e' : 'w';
+  const mio = v => v.toLocaleString('de-DE', { maximumFractionDigits: v < 10 ? 1 : 0 }) + ' Mio.';
+  const cats = de ? [
+    { id: 'cpop', what: 'Einwohner', up: 'Mehr', down: 'Weniger', items: DECITIES.filter(c => c.pop).map(c => ({ n: c.name, v: c.pop * 1000 })), fmt: v => fmtN(v) + ' Einw.' },
+    { id: 'spop', what: 'Einwohner', up: 'Mehr', down: 'Weniger', items: STATES.map(s => ({ n: s.name, v: s.pop })), fmt: mio },
+    { id: 'sarea', what: 'Fläche', up: 'Größer', down: 'Kleiner', items: STATES.map(s => ({ n: s.name, v: s.area })), fmt: v => fmtN(v) + ' km²' },
+    { id: 'h', what: 'Höhe', up: 'Höher', down: 'Niedriger', items: MOUNTS.filter(m => m.h && m.tags.includes('d')).map(m => ({ n: m.name, v: m.h })), fmt: v => fmtN(v) + ' m' },
+    { id: 'dist', what: 'Entfernung zu Berlin (Luftlinie)', up: 'Weiter weg', down: 'Näher dran', items: DECITIES.filter(c => c.name !== 'Berlin' && c.name !== 'Potsdam').map(c => ({ n: c.name, v: Math.round(haversine(BERLIN, c)) })), fmt: v => fmtN(v) + ' km' }
+  ] : [
+    { id: 'pop', what: 'Einwohner', up: 'Mehr', down: 'Weniger', items: regCountries(reg).filter(c => c.pop).map(c => ({ n: c.name, f: flagOf(c.iso2), v: c.pop })), fmt: v => v >= 1 ? mio(v) : fmtN(v * 1e6) },
+    { id: 'area', what: 'Fläche', up: 'Größer', down: 'Kleiner', items: regCountries(reg).filter(c => c.area > 0.1).map(c => ({ n: c.name, f: flagOf(c.iso2), v: Math.round(c.area * 1000) })), fmt: v => fmtN(v) + ' km²' },
+    { id: 'h', what: 'Höhe', up: 'Höher', down: 'Niedriger', items: MOUNTS.filter(m => m.h && (m.tags.includes(tag) || (tag === 'w' && m.tags.includes('e')))).map(m => ({ n: m.name, v: m.h })), fmt: v => fmtN(v) + ' m' },
+    { id: 'dist', what: 'Entfernung der Hauptstadt zu Berlin', up: 'Weiter weg', down: 'Näher dran', items: regCountries(reg).filter(c => c.iso3 !== 'DEU').map(c => ({ n: c.name, f: flagOf(c.iso2), v: Math.round(haversine(BERLIN, c)) })), fmt: v => fmtN(v) + ' km' }
+  ];
+  for (let t = 0; t < 300; t++) {
+    const cat = pick(cats), a = pick(cat.items), b = pick(cat.items);
+    if (a === b) continue;
+    const r = Math.max(a.v, b.v) / Math.min(a.v, b.v);
+    if (r < 1.2 || r > 6) continue;
+    const key = 'hl:' + cat.id + ':' + [a.n, b.n].sort().join('|'); if (used.has(key)) continue; used.add(key);
+    return { pub: { k: 'hl', reg, what: cat.what, up: cat.up, down: cat.down, a: { n: a.n, f: a.f || '', v: a.v, s: cat.fmt(a.v) }, b: { n: b.n, f: b.f || '' }, dur: DUR.hl },
+      sec: { v: b.v, s: cat.fmt(b.v), up: b.v > a.v } };
+  }
+  return null;
+}
 // ---- Geo-Tic-Tac-Toe ----
 const tttPool = reg => reg === 'germany' ? DECITIES : regCountries(reg);
 const RIV_ART = { Rhein: 'am Rhein', Main: 'am Main', Neckar: 'am Neckar' };
@@ -2001,7 +2184,7 @@ function tttCats(reg) {
   const pool = tttPool(reg);
   const letters = shuffle([...new Set(pool.map(x => x.name[0]))].filter(L => pool.filter(x => x.name[0] === L).length >= 4)).slice(0, 4);
   if (reg === 'germany') {
-    STATES.filter(s => !['BE', 'HH', 'HB', 'SL'].includes(s.code)).forEach(s => add('st' + s.code, 'liegt in ' + s.name, c => c.st === s.code));
+    STATES.filter(s => !['BE', 'HH', 'HB'].includes(s.code)).forEach(s => add('st' + s.code, 'liegt ' + (s.code === 'SL' ? 'im Saarland' : 'in ' + s.name), c => c.st === s.code));
     add('cap', 'ist eine Landeshauptstadt', c => STATES.some(s => s.cap === c.name));
     add('big', 'über 500.000 Einwohner', c => (c.pop || 0) > 500);
     add('mid', '200.000 bis 500.000 Einwohner', c => c.pop >= 200 && c.pop <= 500);
@@ -2013,7 +2196,9 @@ function tttCats(reg) {
     add('west', 'liegt westlich von Kassel', c => c.lon < 9.48);
     letters.forEach(L => add('L' + L, `beginnt mit „${L}“`, c => c.name[0] === L));
     add('kfz1', 'Kennzeichen mit 1 Buchstaben', c => c.kfz && c.kfz.length === 1);
+    add('kfz2', 'Kennzeichen mit 2 Buchstaben', c => c.kfz && c.kfz.length === 2);
     add('kfz3', 'Kennzeichen mit 3 Buchstaben', c => c.kfz && c.kfz.length === 3);
+    add('tiny', 'unter 50.000 Einwohner', c => c.pop && c.pop < 50);
     return C;
   }
   const eu = reg === 'europe';
@@ -2054,12 +2239,51 @@ function genTTT(reg, used) {
   }
   return null;
 }
+// Freie Eingabe erkennen: Umlaute, Kurzformen, alte Namen, kleine Tippfehler
+const normName = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u').replace(/[^a-z0-9]/g, '');
+const ALIASES = {
+  'vereinigtestaaten': 'USA', 'amerika': 'USA', 'usamerika': 'USA', 'grossbritannien': 'Vereinigtes Königreich', 'uk': 'Vereinigtes Königreich', 'england': 'Vereinigtes Königreich',
+  'holland': 'Niederlande', 'tschechischerepublik': 'Tschechien', 'weissrussland': 'Belarus', 'mazedonien': 'Nordmazedonien', 'moldawien': 'Moldau', 'moldova': 'Moldau',
+  'kirgistan': 'Kirgisistan', 'birma': 'Myanmar', 'burma': 'Myanmar', 'swasiland': 'Eswatini', 'vae': 'Vereinigte Arabische Emirate', 'emirate': 'Vereinigte Arabische Emirate',
+  'cotedivoire': 'Elfenbeinküste', 'elfenbeinkuste': 'Elfenbeinküste', 'demokratischerepublikkongo': 'DR Kongo', 'kongokinshasa': 'DR Kongo', 'kongobrazzaville': 'Republik Kongo',
+  'bosnien': 'Bosnien und Herzegowina', 'vatikan': 'Vatikanstadt', 'korea': 'Südkorea', 'zentralafrika': 'Zentralafrikanische Republik', 'dominikanischerep': 'Dominikanische Republik',
+  'osterreich': 'Österreich', 'schweden': 'Schweden', 'saudiarabien': 'Saudi-Arabien', 'arabien': 'Saudi-Arabien', 'papuaneuguinea': 'Papua-Neuguinea', 'timorleste': 'Osttimor',
+  'deutschland': 'Deutschland', 'brd': 'Deutschland', 'kongo': ['DR Kongo', 'Republik Kongo'], 'persien': 'Iran', 'ceylon': 'Sri Lanka', 'ruanda': 'Ruanda', 'rwanda': 'Ruanda', 'kapverden': 'Kap Verde'
+};
+function lev(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+}
+const nameKeys = n => [...new Set([n, n.replace(/\s*\(.*\)/, ''), n.replace(/ (am|an der|im|in der|ob der|bei) .*/, ''), n.replace(/^(Lutherstadt|Hansestadt) /, ''), n.replace(/^Bad /, '')].map(normName))];
+function resolveAnswer(reg, raw, prefer = []) {
+  const t = normName(raw); if (!t) return null;
+  const pool = tttPool(reg).map(x => x.name);
+  const aliasHits = k => [].concat(ALIASES[k] || []).filter(n => pool.includes(n));
+  let hits = pool.filter(n => nameKeys(n).includes(t));
+  if (!hits.length) hits = aliasHits(t);
+  if (!hits.length && t.length >= 5) {
+    const tol = t.length >= 10 ? 2 : 1;
+    let bestD = 9;
+    const consider = (k, names) => { const dd = lev(t, k); if (dd > tol) return; if (dd < bestD) { bestD = dd; hits = [...names]; } else if (dd === bestD) names.forEach(n => { if (!hits.includes(n)) hits.push(n); }); };
+    pool.forEach(n => nameKeys(n).forEach(k => consider(k, [n])));
+    Object.keys(ALIASES).forEach(k => { const h = aliasHits(k); if (h.length) consider(k, h); });
+  }
+  if (!hits.length) return null;
+  return hits.find(h => prefer.includes(h)) || hits[0];
+}
 const TTT_LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
 function genRound(kind, reg, used, cfg = {}) {
-  if (kind === 'ttt') return genTTT(reg, used) || genBuzz(reg, used);
+  if (kind === 'ttt') { const r = genTTT(reg, used); if (r && cfg.tf && cfg.tf.free) r.pub.free = 1; return r || genBuzz(reg, used); }
   if (kind === 'hot') return genHot(reg, used);
   if (kind === 'est') return genEst(reg, used);
   if (kind === 'where') return genWhere(reg, used);
+  if (kind === 'hl') return genHL(reg, used) || genBuzz(reg, used);
   if (kind === 'pin') return genPin(reg, used);
   if (kind === 'out') return genOut(reg, used, cfg.oo);
   if (kind === 'route') return genRoute(reg, used, cfg.ro) || genRoute(reg, used, {}) || genBuzz(reg, used);
@@ -2067,6 +2291,7 @@ function genRound(kind, reg, used, cfg = {}) {
 }
 function sanitizeAns(q, v) {
   if (!v || typeof v !== 'object') return null;
+  if (q.k === 'hl') return v.up === 1 || v.up === 0 ? { up: v.up } : null;
   if (q.k === 'hot') { const n = v.n | 0; return n >= 1 && n <= 300 ? { n } : null; }
   if (q.k === 'est') { const x = +v.x; return isFinite(x) && x >= 0 ? { x } : null; }
   if (q.k === 'pin' || q.k === 'where') { const lat = +v.lat, lon = +v.lon; return isFinite(lat) && isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon, st: Math.max(0, Math.min(2, v.st | 0)) } : null; }
@@ -2074,8 +2299,20 @@ function sanitizeAns(q, v) {
   if (q.k === 'route') { if (!Array.isArray(v.ids)) return null; const G = routeGraph(q.reg); return { ids: [...new Set(v.ids.map(String))].filter(x => G.set.has(x) && ![q.a, q.b, q.via, q.block].includes(x)).slice(0, 60) }; }
   return null;
 }
-function scoreRound(q, sec, ans) {
+function scoreRound(q, sec, ans, G) {
   const pts = [0, 0];
+  if (q.k === 'hl') {
+    const res = { v: sec.v, s: sec.s, up: sec.up, ans: [null, null], streak: [0, 0] };
+    const st = (G && G.streak) || [0, 0];
+    [0, 1].forEach(p => {
+      const a = ans[p], ok = a && (a.v.up === 1) === sec.up;
+      if (ok) { st[p]++; pts[p] = 300 + (q.relax ? 0 : Math.max(0, Math.round(200 * (1 - a.t / q.dur)))) + Math.min(500, (st[p] - 1) * 100); } else st[p] = 0;
+      if (a) res.ans[p] = { up: a.v.up, ok: !!ok, t: a.t, pts: pts[p] };
+      res.streak[p] = st[p];
+    });
+    if (G) G.streak = st;
+    return { res, pts };
+  }
   if (q.k === 'pin') {
     const res = { lat: sec.lat, lon: sec.lon, ans: [null, null] };
     ans.forEach((a, p) => {
@@ -2161,6 +2398,7 @@ function botAnswer(q, sec, lvl) {
     const err = PIN_SCALE[q.reg] * [1, 0.45, 0.18][lvl] * (1 - st * 0.25) * -Math.log(1 - Math.random() * 0.98);
     return { v: { ...destPoint(sec.lat, sec.lon, err, Math.random() * 360), st }, t: st * WHERE_STAGE + 3000 + Math.random() * 7000 };
   }
+  if (q.k === 'hl') return { v: { up: (r < acc) === sec.up ? 1 : 0 }, t: Math.min((q.dur || q.dur0) - 800, [5000, 3500, 2200][lvl] + Math.random() * 3000) };
   if (q.k === 'hot') { if (r > 0.92) return null; const n = 2 + rnd([9, 6, 4][lvl]); return { v: { n }, t: Math.min((q.dur || q.dur0) - 1500, n * [6000, 4500, 3500][lvl] + Math.random() * 4000) }; }
   if (q.k === 'est') return { v: { x: niceRound(sec.v * Math.exp(gauss() * [0.7, 0.42, 0.22][lvl])) }, t: 5000 + Math.random() * 10000 };
   if (q.k === 'pin') {
@@ -2196,7 +2434,7 @@ class Engine {
     this.clear();
     const c = this.G.cfg;
     this.used = new Set();
-    Object.assign(this.G, { score: [0, 0], hp: c.mode === 'pin' ? [HP0, HP0] : null, rn: 0, total: c.mode === 'pin' ? 0 : c.rounds, win: null, res: null });
+    Object.assign(this.G, { streak: [0, 0], score: [0, 0], hp: c.mode === 'pin' ? [HP0, HP0] : null, rn: 0, total: c.mode === 'pin' ? 0 : c.rounds, win: null, res: null });
     this.next();
   }
   isOver() {
@@ -2245,7 +2483,7 @@ class Engine {
     const G = this.G;
     if (G.phase !== 'round') return;
     this.clear();
-    const { res, pts } = scoreRound(G.q, this.sec, this.ans);
+    const { res, pts } = scoreRound(G.q, this.sec, this.ans, G);
     res.pts = pts;
     if (G.hp) {
       const mult = 1 + Math.max(0, G.rn - 3) * 0.5, diff = pts[0] - pts[1];
@@ -2278,8 +2516,9 @@ class Engine {
   tttMove(p, v) {
     const G = this.G, tt = G.tt;
     if (!tt || !v || p !== tt.turn || (v.mv | 0) !== tt.mv) return;
-    const cell = v.cell | 0, ans = String(v.ans || '').slice(0, 40);
+    const cell = v.cell | 0, raw = String(v.ans || '').slice(0, 40);
     if (cell < 0 || cell > 8 || tt.board[cell] >= 0) return;
+    const ans = resolveAnswer(G.q.reg, raw, this.sec.cells[cell].filter(x => !tt.names.includes(x))) || raw;
     const ok = this.sec.cells[cell].includes(ans) && !tt.names.includes(ans);
     if (ok) { tt.board[cell] = p; tt.names[cell] = ans; tt.claims[p]++; }
     tt.last = { p, cell, ans, ok, dup: !ok && tt.names.includes(ans) ? 1 : 0 };
@@ -2506,7 +2745,7 @@ function renderHome() {
   }
   geoNote();
 }
-const APP_VERSION = 6;
+const APP_VERSION = 7;
 function geoNote() {
   const n = $('#geonote'); if (!n) return;
   const st = GEO.loading ? 'Karten werden geladen …' : (!GEO.ok ? 'Karten konnten nicht geladen werden – nur Buzzer-Arena und Schätz-Duell sind spielbar.' : (!GEO.de ? 'Bundesländer-Karte nicht verfügbar.' : ''));
@@ -2615,6 +2854,7 @@ function optBlock(c, host) {
   let h = '';
   if ((c.mode === 'route' || c.mode === 'mix') && modeAvailable('route', c.reg)) h += `<h3>Reise-Rennen · Extras</h3>${grid('ro', RO_OPTS)}`;
   if ((c.mode === 'out' || c.mode === 'mix') && modeAvailable('out', c.reg)) h += `<h3>Umriss-Poker · Extras</h3>${grid('oo', OO_OPTS)}`;
+  if (c.mode === 'ttt') h += `<h3>Tic-Tac-Toe · Extras</h3>${grid('tf', [['free', '✍️', 'Selbst eintippen', 'Keine Vorschläge – ihr müsst die Namen selbst schreiben']])}`;
   return h;
 }
 function gameShell(promptHTML, bodyHTML, footHTML) {
@@ -2722,10 +2962,18 @@ function renderTTT() {
     if (!pk) { $('#body').insertAdjacentHTML('beforeend', `<div class="picker" id="picker"></div>`); pk = $('#picker'); }
     const r = Math.floor(L.cell / 3), c = L.cell % 3, de = q.reg === 'germany';
     pk.innerHTML = `<div class="pk-h"><b>${esc(q.rows[r])}</b> + <b>${esc(q.cols[c])}</b></div>
-      <input id="tin" placeholder="${de ? 'Stadt' : 'Land'} eingeben …" autocomplete="off" autocorrect="off" spellcheck="false"><div class="sug" id="sug"></div>
+      ${q.free ? `<div class="row"><input id="tin" placeholder="${de ? 'Stadt' : 'Land'} eintippen …" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="btn primary" id="tsend" style="flex:0 0 auto;width:auto">OK</button></div><div class="note" style="text-align:center">✍️ Ohne Vorschläge – kleine Tippfehler sind erlaubt</div>`
+      : `<input id="tin" placeholder="${de ? 'Stadt' : 'Land'} eingeben …" autocomplete="off" autocorrect="off" spellcheck="false"><div class="sug" id="sug"></div>`}
       <button class="link" id="tcancel">Abbrechen</button>`;
     const pool = tttPool(q.reg);
     const inp = $('#tin'), sug = $('#sug');
+    if (q.free) {
+      const go = () => { const v = inp.value.trim(); if (!v) return; sendMove({ mv: tt.mv, cell: L.cell, ans: v }); pk.innerHTML = '<div class="small muted" style="text-align:center">Gesendet …</div>'; };
+      $('#tsend').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+      setTimeout(() => { try { inp.focus(); } catch (e) { } }, 50);
+      $('#tcancel').onclick = () => { L.cell = null; pk.remove(); app().querySelectorAll('.ttt .cell').forEach(b => b.classList.remove('sel')); };
+      return;
+    }
     const show = () => {
       const t = normTxt(inp.value.trim());
       const list = t ? pool.filter(x => normTxt(x.name).includes(t)).sort((a, b) => normTxt(a.name).indexOf(t) - normTxt(b.name).indexOf(t)).slice(0, 8) : [];
@@ -2797,6 +3045,18 @@ function renderRound() {
     };
     map = GeoMap($('#mapbox'), { reg: q.reg, cover: true, onTap: guess });
     refresh();
+  } else if (q.k === 'hl') {
+    gameShell(`<div class="q" style="font-size:19px">↕️ Höher oder Tiefer?</div><div class="sub">${esc(q.what)}</div>`,
+      `<div class="hl"><div class="hlc known"><div class="hf">${esc(q.a.f)}</div><div class="hn">${esc(q.a.n)}</div><div class="hv">${esc(q.a.s)}</div></div>
+       <div class="hlvs">vs</div>
+       <div class="hlc"><div class="hf">${esc(q.b.f)}</div><div class="hn">${esc(q.b.n)}</div><div class="hv q">?</div>
+       <div class="hlb"><button class="btn primary" data-up="1">⬆️ ${esc(q.up)}</button><button class="btn primary" data-up="0">⬇️ ${esc(q.down)}</button></div></div></div>`,
+      `<div class="status" id="status"></div>`);
+    app().querySelectorAll('[data-up]').forEach(b => b.onclick = () => {
+      if (L.sent || L.timeout) return;
+      if (submitAnswer({ up: +b.dataset.up })) { b.classList.add('picked'); app().querySelectorAll('[data-up]').forEach(x => x.disabled = true); }
+      updateLive();
+    });
   } else if (q.k === 'est') {
     gameShell(`<div class="q" style="font-size:19px">${esc(q.text)}</div>`,
       `<div class="est"><div class="estval" id="ev"></div><input type="range" id="sl" min="0" max="1000" step="1" value="500">
@@ -2887,7 +3147,7 @@ function autoSubmit() {
 }
 function lockInputs() {
   if (!App.G || App.G.phase !== 'round') return;
-  app().querySelectorAll('.opt').forEach(b => b.disabled = true);
+  app().querySelectorAll('.opt,[data-up]').forEach(b => b.disabled = true);
   const sl = $('#sl'); if (sl) sl.disabled = true;
   if (App.G.q.k === 'est') { const ok = $('#ok'); if (ok) { ok.disabled = true; ok.textContent = App.local.sent ? 'Schätzung abgegeben ✓' : 'Zeit abgelaufen'; } return; }
   const ok = $('#ok'); if (ok) { ok.disabled = true; if (App.local.sent && App.G.q.k === 'pin') ok.textContent = 'Pin gesetzt ✓'; else if (App.local.timeout && !App.local.sent) ok.textContent = 'Zeit abgelaufen'; }
@@ -2938,6 +3198,14 @@ function renderReveal() {
     const lv = hotLevels[q.reg], gm = new Map(mine.map(x => [x.id, x.d]));
     const map = GeoMap($('#mapbox'), { reg: q.reg, fit: { type: 'FeatureCollection', features: [mainFeat(layer.by.get(r.id))].filter(Boolean) }, pad: 60 });
     map.paint(id => id === r.id ? 'found' : gm.has(id) ? 'h' + String(lv.findIndex(x => gm.get(id) < x)).replace('-1', '4') : '');
+  } else if (q.k === 'hl') {
+    const lab = up => up ? '⬆️ ' + q.up : '⬇️ ' + q.down;
+    const row = p => { const a = r.ans[p]; return `<div class="r p${p + 1}"><span>${esc(N[p])}${r.streak[p] > 1 ? ` · 🔥 ${r.streak[p]}er-Serie` : ''}</span><span>${a ? `${a.ok ? '✓' : '✗'} ${esc(lab(a.up))} · ` : 'keine Antwort · '}${ptsTxt(p)}</span></div>`; };
+    gameShell(`<div class="headline">${esc(q.b.n)}: ${esc(r.s)}</div><div class="sub">${esc(q.what)} – richtig war <b>${esc(lab(r.up))}</b></div>`,
+      `<div class="hl"><div class="hlc known"><div class="hf">${esc(q.a.f)}</div><div class="hn">${esc(q.a.n)}</div><div class="hv">${esc(q.a.s)}</div></div>
+       <div class="hlvs">${r.up ? '<' : '>'}</div>
+       <div class="hlc ${r.up ? 'up' : 'down'}"><div class="hf">${esc(q.b.f)}</div><div class="hn">${esc(q.b.n)}</div><div class="hv">${esc(r.s)}</div></div></div>
+       <div class="res">${row(0)}${row(1)}</div>`, foot);
   } else if (q.k === 'est') {
     const pos = v => Math.max(0, Math.min(100, estToPos(q, Math.max(v, q.log ? q.lo : 0)) * 100));
     const dev = x => { const d = (x - r.v) / r.v * 100; return (d > 0 ? '+' : '') + Math.round(d).toLocaleString('de-DE') + ' %'; };
